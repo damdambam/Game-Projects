@@ -1,0 +1,497 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../game/state.dart';
+
+const kInk = Color(0xFFF4EBD9);
+const kGold = Color(0xFFFFD45E);
+const kPurple = Color(0xFF4E2E8A);
+const kViolet = Color(0xFF7A4FC4);
+const kDeep = Color(0xFF1B1226);
+const kRed = Color(0xFFE0475B);
+
+/// 픽셀 느낌의 각진 버튼.
+class PixelButton extends StatelessWidget {
+  const PixelButton({super.key, required this.label, required this.onTap, this.enabled = true, this.big = false});
+  final String label;
+  final VoidCallback? onTap;
+  final bool enabled;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = enabled && onTap != null;
+    return GestureDetector(
+      onTap: on ? onTap : null,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: on ? kGold : const Color(0xFF6B607A),
+          border: Border.all(color: kDeep, width: 2),
+          boxShadow: const [BoxShadow(color: kDeep, offset: Offset(0, 3))],
+        ),
+        child: Text(
+          label,
+          style: TextStyle(color: kDeep, fontSize: big ? 16 : 13),
+        ),
+      ),
+    );
+  }
+}
+
+class Hud extends StatelessWidget {
+  const Hud({super.key, required this.state});
+  final CafeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = state.dayGoal;
+    final ratio = (state.earnedToday / goal).clamp(0.0, 1.0);
+    final hit = state.earnedToday >= goal;
+    return Container(
+      color: kPurple,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _stat('냥', '${state.coins}', kGold),
+              const SizedBox(width: 14),
+              _stat('평판', '${state.rep}', const Color(0xFFFF9EB0)),
+              const Spacer(),
+              Text('${state.day}일차', style: const TextStyle(color: kInk, fontSize: 14)),
+              const SizedBox(width: 8),
+              _TimeLeft(state: state),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Text('목표', style: TextStyle(color: kInk, fontSize: 12)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: kDeep,
+                    border: Border.all(color: kDeep, width: 1),
+                  ),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: ratio,
+                    child: Container(color: hit ? const Color(0xFF5BB46A) : kGold),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                hit ? '달성!' : '${state.earnedToday}/$goal',
+                style: TextStyle(color: hit ? const Color(0xFF5BB46A) : kInk, fontSize: 12),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, String value, Color c) => Row(
+    children: [
+      Text(label, style: const TextStyle(color: kInk, fontSize: 12)),
+      const SizedBox(width: 4),
+      Text(value, style: TextStyle(color: c, fontSize: 18)),
+    ],
+  );
+}
+
+/// 남은 시간은 매 프레임 바뀌므로 따로 0.25초마다 다시 그린다.
+class _TimeLeft extends StatefulWidget {
+  const _TimeLeft({required this.state});
+  final CafeState state;
+  @override
+  State<_TimeLeft> createState() => _TimeLeftState();
+}
+
+class _TimeLeftState extends State<_TimeLeft> {
+  late final Stream<int> _ticks = Stream.periodic(const Duration(milliseconds: 250), (i) => i);
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<int>(
+      stream: _ticks,
+      builder: (_, _) {
+        final left = (CafeState.dayLength - widget.state.dayTime).clamp(0, CafeState.dayLength).ceil();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          color: kDeep,
+          child: Text('$left초', style: TextStyle(color: left <= 10 ? kRed : kInk, fontSize: 14)),
+        );
+      },
+    );
+  }
+}
+
+/// 전체 화면을 덮는 판넬 틀.
+class _Sheet extends StatelessWidget {
+  const _Sheet({required this.title, required this.child, this.footer});
+  final String title;
+  final Widget child;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Container(
+        color: const Color(0xCC000000),
+        padding: const EdgeInsets.all(12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: kDeep,
+            border: Border.all(color: kGold, width: 3),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: kPurple,
+                padding: const EdgeInsets.all(10),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: kGold, fontSize: 20),
+                ),
+              ),
+              Expanded(child: child),
+              if (footer != null) Padding(padding: const EdgeInsets.all(10), child: footer),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ShopPanel extends StatelessWidget {
+  const ShopPanel({super.key, required this.state, required this.onClose, required this.onToast, this.onSeat});
+  final CafeState state;
+  final VoidCallback onClose;
+  final void Function(String) onToast;
+
+  /// 부스 줄의 '자리' 버튼: 그 부스의 역술가 고르기 창을 연다.
+  final void Function(int booth)? onSeat;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (_, _) {
+        final rows = <Widget>[
+          _section('가게'),
+          _row('역술가 고용', '새 역술가가 옵니다. 전문 분야는 와 봐야 알아요. (대기 역술가 ${state.idleTellers}명)', state.hireCost, () {
+            final ok = state.hire();
+            if (ok && state.idleTellers > 0) onToast('빈 부스가 없어요. 부스를 길게 눌러 역술가를 바꿀 수 있어요');
+            return ok;
+          }),
+          _row(
+            '부스 짓기 (${state.booths.length}/${CafeState.maxBooths})',
+            '상담 부스를 하나 더 놓습니다. 쉬는 역술가가 있으면 바로 앉아요.',
+            state.booths.length >= CafeState.maxBooths ? null : state.buildCost,
+            () => state.build(),
+          ),
+          _row(
+            '인테리어 Lv${state.decor}',
+            '화분과 소품으로 꾸밉니다. 상담료 +10%',
+            state.decor >= 5 ? null : state.decorCost,
+            () => state.buyDecor(),
+          ),
+          _section('부스'),
+          for (var i = 0; i < state.booths.length; i++)
+            _row(
+              '${i + 1}번 부스 Lv${state.booths[i].level}',
+              '${_seated(i)} · 속도 ×${state.booths[i].speed.toStringAsFixed(2)}',
+              state.booths[i].level >= 5 ? null : state.boothUpgradeCost(state.booths[i]),
+              () => state.upgradeBooth(i),
+              extra: onSeat == null ? null : PixelButton(label: '자리', onTap: () => onSeat!(i)),
+            ),
+          _section('역술가'),
+          for (var i = 0; i < state.tellers.length; i++)
+            _row(
+              '${state.tellers[i].name} · ${state.tellers[i].title}',
+              '실력 ${_skills(state.tellers[i])}',
+              state.tellers[i].canTrain ? state.trainCost(state.tellers[i]) : null,
+              () => state.trainTeller(i),
+              buyLabel: '훈련',
+            ),
+        ];
+        return _Sheet(
+          title: '상점',
+          footer: PixelButton(label: '닫고 영업하기', onTap: onClose, big: true),
+          child: ListView(padding: const EdgeInsets.all(10), children: rows),
+        );
+      },
+    );
+  }
+
+  String _seated(int booth) {
+    final t = state.booths[booth].tellerIndex;
+    return t == null ? '역술가 없음' : state.tellers[t].name;
+  }
+
+  String _skills(Teller t) => Worry.values.map((w) => '${w.label}${t.skillFor(w)}').join(' ');
+
+  Widget _section(String s) => Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 4),
+    child: Text(s, style: const TextStyle(color: kViolet, fontSize: 14)),
+  );
+
+  Widget _row(String title, String desc, int? cost, bool Function() buy, {String buyLabel = '구매', Widget? extra}) {
+    final can = cost != null && state.coins >= cost;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A1840),
+        border: Border.all(color: kPurple, width: 2),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(color: kInk, fontSize: 15)),
+                const SizedBox(height: 4),
+                Text(desc, style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.4)),
+              ],
+            ),
+          ),
+          if (extra != null) ...[const SizedBox(width: 6), extra],
+          const SizedBox(width: 8),
+          PixelButton(
+            label: cost == null ? '최대' : '$buyLabel\n$cost냥',
+            enabled: can,
+            onTap: () {
+              if (!buy()) onToast('돈이 모자라요');
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DaySummary extends StatelessWidget {
+  const DaySummary({super.key, required this.state, required this.onNext});
+  final CafeState state;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final repDelta = state.rep - state.repAtDayStart;
+    Widget line(String a, String b, [Color c = kInk]) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Text(a, style: const TextStyle(color: kInk, fontSize: 16)),
+          const Spacer(),
+          Text(b, style: TextStyle(color: c, fontSize: 20)),
+        ],
+      ),
+    );
+    return _Sheet(
+      title: '${state.day}일차 영업 끝',
+      footer: PixelButton(label: '다음 날 문 열기', onTap: onNext, big: true),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            StarRow(stars: state.lastStars),
+            const SizedBox(height: 4),
+            Text(
+              state.lastStars == 0 ? '목표 ${state.dayGoal}냥에 못 미쳤어요' : '목표 달성! 보너스 +${state.lastBonus}냥',
+              style: TextStyle(color: state.lastStars == 0 ? kRed : kGold, fontSize: 14),
+            ),
+            const SizedBox(height: 10),
+            line('상담한 손님', '${state.servedToday}명'),
+            line('화나서 간 손님', '${state.angryToday}명', state.angryToday > 0 ? kRed : kInk),
+            line('오늘 수입', '${state.earnedToday}냥', kGold),
+            line('평판', '${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed),
+            const SizedBox(height: 16),
+            const Text(
+              '★ 목표 달성  ★ 목표의 1.5배  ★ 화난 손님 0명\n내일은 목표가 70냥 오르고 손님이 조금 더 급해져요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HelpPanel extends StatelessWidget {
+  const HelpPanel({super.key, required this.onClose});
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      '고민을 가진 손님이 대기석에 앉아요. 머리 위 그림이 고민이에요.\n♥ 연애 · 동전 재물 · 가방 직장 · 잎 건강',
+      '손님을 누른 뒤 역술가가 있는 부스를 누르면 상담이 시작돼요. 부스만 누르면 가장 오래 기다린 손님이 가요.',
+      '역술가 옆 그림이 전문 분야예요. 고민과 맞으면 상담료와 평판이 더 올라요.',
+      '부스를 길게 누르면 다른 역술가로 바꿀 수 있어요. 고민이 많은 분야의 전문가를 앞에 앉혀 보세요.',
+      '손님 발밑 막대가 다 줄면 화를 내고 나가요. 평판이 떨어져요.',
+      '2일차부터 학생(급하고 연애 고민), 직장인(돈을 많이 내고 직장 고민), 3일차부터 할머니(느긋하지만 걸음이 느리고 건강 고민)가 와요.',
+      '하루 목표 수입을 넘기면 별과 보너스를 받아요. 화난 손님 없이 끝내면 별이 하나 더!',
+      '번 돈으로 상점에서 역술가를 고용하고 부스를 늘려 보세요.',
+    ];
+    return _Sheet(
+      title: '사주 카페 경영기',
+      footer: PixelButton(label: '영업 시작', onTap: onClose, big: true),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    color: kGold,
+                    child: Text('${i + 1}', style: const TextStyle(color: kDeep, fontSize: 14)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(steps[i], style: const TextStyle(color: kInk, fontSize: 14, height: 1.5)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 결산 별: 빈 별 세 개가 놓이고, 딴 별이 하나씩 크게 '쿵' 하고 박힌다.
+class StarRow extends StatefulWidget {
+  const StarRow({super.key, required this.stars});
+  final int stars;
+
+  @override
+  State<StarRow> createState() => _StarRowState();
+}
+
+class _StarRowState extends State<StarRow> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+    ..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [for (var i = 0; i < 3; i++) SizedBox(width: 52, height: 52, child: Center(child: _star(i)))],
+      ),
+    );
+  }
+
+  Widget _star(int i) {
+    const empty = Text('☆', style: TextStyle(color: Color(0xFF6B607A), fontSize: 34));
+    if (i >= widget.stars) return empty;
+    // 별마다 0.3초씩 늦게 시작, 0.35초 동안 2배 크기에서 제자리로
+    final start = 0.15 + i * 0.22;
+    final t = ((_c.value - start) / 0.25).clamp(0.0, 1.0);
+    if (t <= 0) return empty;
+    final scale = 1 + (1 - Curves.easeOutBack.transform(t)) * 1.2;
+    return Transform.scale(
+      scale: scale.clamp(0.6, 2.4),
+      child: const Text('★', style: TextStyle(color: kGold, fontSize: 34)),
+    );
+  }
+}
+
+/// 부스에 앉힐 역술가 고르기. 다른 부스에 있던 역술가를 고르면 두 부스가 서로 바꾼다.
+class TellerPicker extends StatelessWidget {
+  const TellerPicker({super.key, required this.state, required this.booth, required this.busy, required this.onClose});
+  final CafeState state;
+  final int booth;
+  final bool Function(int booth) busy;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = state.booths[booth].tellerIndex;
+    return _Sheet(
+      title: '${booth + 1}번 부스에 앉힐 역술가',
+      footer: PixelButton(label: '닫기', onTap: onClose, big: true),
+      child: ListView(
+        padding: const EdgeInsets.all(10),
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(
+              '손님 고민과 전문 분야가 맞으면 상담료와 평판이 더 올라요.',
+              style: TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.4),
+            ),
+          ),
+          for (var i = 0; i < state.tellers.length; i++) _tellerRow(i, cur),
+        ],
+      ),
+    );
+  }
+
+  Widget _tellerRow(int i, int? cur) {
+    final t = state.tellers[i];
+    final at = state.boothOf(i);
+    final where = at == null ? '쉬는 중' : '${at + 1}번 부스';
+    final here = i == cur;
+    final locked = at != null && at != booth && busy(at);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: here ? const Color(0xFF3A2456) : const Color(0xFF2A1840),
+        border: Border.all(color: here ? kGold : kPurple, width: 2),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${t.name} · ${t.title}', style: const TextStyle(color: kInk, fontSize: 15)),
+                const SizedBox(height: 4),
+                Text(
+                  '$where · ${Worry.values.map((w) => '${w.label}${t.skillFor(w)}').join(' ')}',
+                  style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          PixelButton(
+            label: here ? '여기 있음' : (locked ? '상담 중' : (at == null ? '앉히기' : '바꾸기')),
+            enabled: !here && !locked,
+            onTap: () {
+              state.seatTeller(booth, i);
+              onClose();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
