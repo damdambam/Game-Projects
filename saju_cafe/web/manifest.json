@@ -1,0 +1,35 @@
+{
+  "name": "사주 카페 경영기",
+  "short_name": "사주 카페",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1B1226",
+  "theme_color": "#4E2E8A",
+  "description": "픽셀 사주 카페 경영 게임",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

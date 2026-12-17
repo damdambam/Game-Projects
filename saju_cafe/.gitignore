@@ -1,0 +1,11 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+*.iml
+.idea/
+# 로컬 SDK 경로(컴퓨터마다 다름)
+android/local.properties
+# 웹 게시용 묶음 파일
+src-bundle.json
+publish/

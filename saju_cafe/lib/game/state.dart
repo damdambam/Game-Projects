@@ -1,0 +1,351 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 손님의 고민 종류.
+enum Worry {
+  love('연애'),
+  money('재물'),
+  work('직장'),
+  health('건강');
+
+  const Worry(this.label);
+  final String label;
+}
+
+/// 손님 종류. 종류마다 잘 가져오는 고민, 참을성, 내는 돈, 걷는 빠르기가 다르다.
+enum CustomerType {
+  regular('손님', [Worry.love, Worry.money, Worry.work, Worry.health], 1.0, 1.0, 1.0),
+  student('학생', [Worry.love, Worry.love, Worry.work], 0.8, 0.8, 1.2),
+  worker('직장인', [Worry.work, Worry.work, Worry.money], 0.85, 1.3, 1.1),
+  grandma('할머니', [Worry.health, Worry.health, Worry.money, Worry.love], 1.4, 1.1, 0.6);
+
+  const CustomerType(this.label, this.worries, this.patienceMul, this.payMul, this.walkMul);
+  final String label;
+
+  /// 여기서 하나를 뽑으므로, 여러 번 들어 있는 고민이 더 자주 나온다.
+  final List<Worry> worries;
+  final double patienceMul;
+  final double payMul;
+  final double walkMul;
+}
+
+/// 역술가. specialty 가 null 이면 만능(모든 분야 같은 실력).
+class Teller {
+  Teller({required this.name, required this.specialty, required this.skills});
+
+  final String name;
+  final Worry? specialty;
+  final List<int> skills; // Worry.index 순서
+
+  int skillFor(Worry w) => skills[w.index];
+  String get title => specialty == null ? '만능' : '${specialty!.label} 전문';
+  int get spriteIndex => specialty == null ? 4 : specialty!.index;
+
+  /// 훈련: 전문 분야 실력 +1 (만능은 전 분야 +1)
+  bool get canTrain => specialty == null ? skills.every((s) => s < 5) : skills[specialty!.index] < 5;
+  int get trainLevel => specialty == null ? skills.first : skills[specialty!.index];
+  void train() {
+    if (specialty == null) {
+      for (var i = 0; i < skills.length; i++) {
+        skills[i] = min(5, skills[i] + 1);
+      }
+    } else {
+      skills[specialty!.index] = min(5, skills[specialty!.index] + 1);
+    }
+  }
+
+  Map<String, dynamic> toJson() => {'n': name, 's': specialty?.index, 'k': skills};
+  static Teller fromJson(Map<String, dynamic> j) => Teller(
+    name: j['n'] as String,
+    specialty: j['s'] == null ? null : Worry.values[j['s'] as int],
+    skills: (j['k'] as List).cast<int>().toList(),
+  );
+}
+
+class Booth {
+  Booth({this.level = 1, this.tellerIndex});
+  int level;
+  int? tellerIndex;
+
+  double get speed => 1.0 + 0.25 * (level - 1);
+
+  Map<String, dynamic> toJson() => {'l': level, 't': tellerIndex};
+  static Booth fromJson(Map<String, dynamic> j) => Booth(level: j['l'] as int, tellerIndex: j['t'] as int?);
+}
+
+/// 게임 전체 상태. UI(위젯)와 게임(Flame)이 같이 본다.
+class CafeState extends ChangeNotifier {
+  static const maxBooths = 6;
+  static const dayLength = 90.0;
+  static const saveKey = 'saju_cafe_save_v1';
+  static const tellerNames = ['도화', '청운', '백설', '무진', '하람', '소이', '은별', '태오', '달래', '여울'];
+
+  int coins = 120;
+  int rep = 0;
+  int day = 1;
+  double dayTime = 0;
+  int decor = 0;
+  bool tutorialDone = false;
+  List<Teller> tellers = [
+    Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
+  ];
+  List<Booth> booths = [Booth(tellerIndex: 0), Booth()];
+
+  // 오늘 기록
+  int servedToday = 0;
+  int earnedToday = 0;
+  int angryToday = 0;
+  int repAtDayStart = 0;
+
+  // 마지막 결산 결과 (closeDay 가 채운다)
+  int lastStars = 0;
+  int lastBonus = 0;
+  int bestStreak = 0;
+
+  final _rng = Random();
+
+  /// 날이 갈수록 손님이 조금 더 자주 오고, 덜 참는다.
+  double get spawnInterval => max(2.0, 7.0 - rep * 0.04 - (day - 1) * 0.15);
+  double get patience => max(14.0, 22.0 - (day - 1) * 0.5);
+
+  /// 하루 목표 수입: 1일차 100냥, 하루마다 70냥씩.
+  int get dayGoal => 100 + 70 * (day - 1);
+
+  /// 별 계산: 목표 달성 ★, 목표의 1.5배 ★★, 그리고 화난 손님 0명이면 ★ 하나 더.
+  static int starsFor({required int earned, required int goal, required int angry}) {
+    if (earned < goal) return 0;
+    var s = 1;
+    if (earned >= (goal * 1.5).round()) s++;
+    if (angry == 0) s++;
+    return s;
+  }
+
+  /// 별 하나당 목표의 20% 보너스.
+  static int bonusFor(int stars, int goal) => (goal * 0.2 * stars).round();
+  double get decorMultiplier => 1 + 0.1 * decor;
+
+  int get hireCost => (80 * pow(tellers.length, 1.5)).round();
+  int get buildCost => 150 * booths.length;
+  int boothUpgradeCost(Booth b) => 60 * b.level;
+  int trainCost(Teller t) => 50 * t.trainLevel;
+  int get decorCost => 100 * (decor + 1);
+
+  int payFor(Teller t, Worry w, [CustomerType type = CustomerType.regular]) =>
+      (10 * (1 + 0.5 * t.skillFor(w)) * decorMultiplier * type.payMul).round();
+
+  /// 손님 종류 뽑기: 1일차는 일반 손님만, 2일차부터 학생·직장인, 3일차부터 할머니가 섞인다.
+  static List<CustomerType> typesForDay(int day) => [
+    CustomerType.regular,
+    if (day >= 2) CustomerType.student,
+    if (day >= 2) CustomerType.worker,
+    if (day >= 3) CustomerType.grandma,
+  ];
+  bool isMatch(Teller t, Worry w) => t.specialty == w || t.skillFor(w) >= 3;
+
+  bool spend(int amount) {
+    if (coins < amount) return false;
+    coins -= amount;
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  void earn(int amount, {required bool match}) {
+    coins += amount;
+    earnedToday += amount;
+    servedToday += 1;
+    rep += match ? 2 : 1;
+    notifyListeners();
+  }
+
+  void angry() {
+    rep = max(0, rep - 3);
+    angryToday += 1;
+    notifyListeners();
+  }
+
+  /// 새 역술가 고용. 빈 부스가 있으면 그 부스에 앉힌다.
+  bool hire() {
+    if (!spend(hireCost)) return false;
+    final used = tellers.map((t) => t.name).toSet();
+    final name = tellerNames.firstWhere((n) => !used.contains(n), orElse: () => '역술가${tellers.length + 1}');
+    final spec = Worry.values[_rng.nextInt(4)];
+    final skills = [1, 1, 1, 1];
+    skills[spec.index] = 2;
+    tellers.add(Teller(name: name, specialty: spec, skills: skills));
+    final free = booths.indexWhere((b) => b.tellerIndex == null);
+    if (free >= 0) booths[free].tellerIndex = tellers.length - 1;
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  bool build() {
+    if (booths.length >= maxBooths) return false;
+    if (!spend(buildCost)) return false;
+    final idle = _idleTeller();
+    booths.add(Booth(tellerIndex: idle));
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  int? _idleTeller() {
+    final seated = booths.map((b) => b.tellerIndex).whereType<int>().toSet();
+    for (var i = 0; i < tellers.length; i++) {
+      if (!seated.contains(i)) return i;
+    }
+    return null;
+  }
+
+  /// 부스 [boothIndex] 에 역술가 [tellerIndex] 를 앉힌다.
+  /// 그 역술가가 다른 부스에 있으면 두 부스의 역술가를 서로 바꾼다. null 이면 부스를 비운다.
+  void seatTeller(int boothIndex, int? tellerIndex) {
+    final b = booths[boothIndex];
+    if (tellerIndex != null) {
+      final from = booths.indexWhere((x) => x.tellerIndex == tellerIndex);
+      if (from == boothIndex) return;
+      if (from >= 0) booths[from].tellerIndex = b.tellerIndex;
+    }
+    b.tellerIndex = tellerIndex;
+    notifyListeners();
+    save();
+  }
+
+  /// 역술가가 앉아 있는 부스 번호 (없으면 null).
+  int? boothOf(int tellerIndex) {
+    final i = booths.indexWhere((b) => b.tellerIndex == tellerIndex);
+    return i < 0 ? null : i;
+  }
+
+  int get idleTellers => tellers.length - booths.where((b) => b.tellerIndex != null).length;
+
+  bool upgradeBooth(int i) {
+    final b = booths[i];
+    if (b.level >= 5) return false;
+    if (!spend(boothUpgradeCost(b))) return false;
+    b.level += 1;
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  bool trainTeller(int i) {
+    final t = tellers[i];
+    if (!t.canTrain) return false;
+    if (!spend(trainCost(t))) return false;
+    t.train();
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  bool buyDecor() {
+    if (decor >= 5) return false;
+    if (!spend(decorCost)) return false;
+    decor += 1;
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  void tick(double dt) {
+    dayTime += dt;
+  }
+
+  bool get dayOver => dayTime >= dayLength;
+
+  /// 하루 끝 정산: 별과 보너스를 계산해 바로 지급한다. (보너스는 오늘 수입 기록에 넣지 않는다)
+  void closeDay() {
+    lastStars = starsFor(earned: earnedToday, goal: dayGoal, angry: angryToday);
+    lastBonus = bonusFor(lastStars, dayGoal);
+    coins += lastBonus;
+    if (lastStars > 0) rep += lastStars;
+    notifyListeners();
+    save();
+  }
+
+  void finishTutorial() {
+    if (tutorialDone) return;
+    tutorialDone = true;
+    save();
+  }
+
+  void nextDay() {
+    day += 1;
+    dayTime = 0;
+    servedToday = 0;
+    earnedToday = 0;
+    angryToday = 0;
+    repAtDayStart = rep;
+    notifyListeners();
+    save();
+  }
+
+  void touch() => notifyListeners();
+
+  // ---------- 저장 ----------
+  Map<String, dynamic> toJson() => {
+    'coins': coins,
+    'rep': rep,
+    'day': day,
+    'decor': decor,
+    'tut': tutorialDone,
+    'tellers': tellers.map((t) => t.toJson()).toList(),
+    'booths': booths.map((b) => b.toJson()).toList(),
+  };
+
+  Future<void> save() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(saveKey, jsonEncode(toJson()));
+    } catch (_) {
+      // 저장소가 막힌 환경(일부 웹 뷰)에서는 저장 없이 진행
+    }
+  }
+
+  Future<bool> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(saveKey);
+      if (raw == null) return false;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      coins = j['coins'] as int;
+      rep = j['rep'] as int;
+      day = j['day'] as int;
+      decor = j['decor'] as int;
+      tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
+      tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
+      booths = (j['booths'] as List).map((e) => Booth.fromJson(e as Map<String, dynamic>)).toList();
+      repAtDayStart = rep;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> reset() async {
+    coins = 120;
+    rep = 0;
+    day = 1;
+    dayTime = 0;
+    decor = 0;
+    tutorialDone = false;
+    lastStars = 0;
+    lastBonus = 0;
+    tellers = [
+      Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
+    ];
+    booths = [Booth(tellerIndex: 0), Booth()];
+    servedToday = 0;
+    earnedToday = 0;
+    angryToday = 0;
+    repAtDayStart = 0;
+    notifyListeners();
+    await save();
+  }
+}
