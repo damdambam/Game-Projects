@@ -12,6 +12,18 @@ void main() {
     expect(c.alive, 0);
   });
 
+  test('동전 튀기: 끝날 즈음 동전이 위쪽 냥 숫자 쪽에 모인다', () {
+    final c = CoinBurst(Vector2(120, 200), count: 4, seed: 3);
+    for (var i = 0; i < 52; i++) {
+      c.update(1 / 60);
+    }
+    c.update(0.01); // 끝나기 바로 전(0.877초)
+    for (var i = 0; i < 4; i++) {
+      final d = c.coinAt(i).distanceTo(CoinBurst.coinTarget);
+      expect(d, lessThan(4), reason: '동전 $i 이 목표에서 $d 떨어짐');
+    }
+  });
+
   test('문 종: 0.6초 뒤 끝나고 기울기가 0으로 돌아온다', () {
     final b = DoorBell(Vector2(0, 0));
     expect(b.done, false);
@@ -27,5 +39,16 @@ void main() {
     }
     expect(s.landed, true);
     expect(s.position.y, ClosedSign.targetY);
+  });
+
+  test('주인 폴짝: 0.6초 동안 뛰고 멈춘다', () {
+    final o = OwnerComponent();
+    expect(o.cheering, false);
+    o.cheer();
+    expect(o.cheering, true);
+    o.update(0.4);
+    expect(o.cheering, true);
+    o.update(0.3);
+    expect(o.cheering, false);
   });
 }

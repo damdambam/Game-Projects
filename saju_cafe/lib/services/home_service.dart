@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/state.dart';
+import '../models/character_model.dart';
 import '../models/home_model.dart';
 
 class HomeService {
@@ -12,8 +13,10 @@ class HomeService {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(CafeState.saveKey);
       if (raw == null) return const HomeModel();
-      final day = (jsonDecode(raw) as Map<String, dynamic>)['day'];
-      return HomeModel(savedDay: day is int ? day : null);
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final day = j['day'];
+      final owner = CharacterModel.fromJson(j['owner']);
+      return HomeModel(savedDay: day is int ? day : null, ownerName: owner?.name);
     } catch (_) {
       // 저장본을 못 읽어도 홈 화면은 떠야 한다.
       return const HomeModel();

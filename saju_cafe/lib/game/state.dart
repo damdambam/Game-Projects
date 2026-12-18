@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/character_model.dart';
+
 /// 손님의 고민 종류.
 enum Worry {
   love('연애'),
@@ -89,6 +91,9 @@ class CafeState extends ChangeNotifier {
   double dayTime = 0;
   int decor = 0;
   bool tutorialDone = false;
+
+  /// 플레이어가 만든 카페 주인 캐릭터 (아직 안 만들었으면 null).
+  CharacterModel? owner;
   List<Teller> tellers = [
     Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
   ];
@@ -111,8 +116,15 @@ class CafeState extends ChangeNotifier {
   double get spawnInterval => max(2.0, 7.0 - rep * 0.04 - (day - 1) * 0.15);
   double get patience => max(14.0, 22.0 - (day - 1) * 0.5);
 
-  /// 하루 목표 수입: 1일차 100냥, 하루마다 70냥씩.
-  int get dayGoal => 100 + 70 * (day - 1);
+  /// 하루 목표 수입: 1일차 100냥, 처음엔 천천히(+57냥) 늘다가 날이 갈수록 조금씩 더 많이 는다.
+  /// (3일차 218, 4일차 283, 10일차 757 — 시뮬레이션에서 3~4일차가 갑자기 어렵던 것을 완만하게)
+  int get dayGoal => goalForDay(day);
+
+  /// [d]일차 목표. 결산 화면이 '내일 목표'를 미리 보여줄 때도 쓴다.
+  static int goalForDay(int d) {
+    final n = d - 1;
+    return 100 + 55 * n + 2 * n * n;
+  }
 
   /// 별 계산: 목표 달성 ★, 목표의 1.5배 ★★, 그리고 화난 손님 0명이면 ★ 하나 더.
   static int starsFor({required int earned, required int goal, required int angry}) {
@@ -296,6 +308,7 @@ class CafeState extends ChangeNotifier {
     'tut': tutorialDone,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
+    if (owner != null) 'owner': owner!.toJson(),
   };
 
   Future<void> save() async {
@@ -313,6 +326,12 @@ class CafeState extends ChangeNotifier {
       final raw = p.getString(saveKey);
       if (raw == null) return false;
       final j = jsonDecode(raw) as Map<String, dynamic>;
+      owner = CharacterModel.fromJson(j['owner']);
+      // 캐릭터만 저장되고 아직 영업한 적 없는 저장본은 새 게임으로 본다.
+      if (!j.containsKey('coins')) {
+        notifyListeners();
+        return false;
+      }
       coins = j['coins'] as int;
       rep = j['rep'] as int;
       day = j['day'] as int;

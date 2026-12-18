@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../game/state.dart';
+import 'character_sprite.dart';
 
 const kInk = Color(0xFFF4EBD9);
 const kGold = Color(0xFFFFD45E);
@@ -54,9 +57,28 @@ class Hud extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Column(
         children: [
+          if (state.owner != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  SizedBox(width: 12, height: 18, child: CharacterView(character: state.owner!, scale: 0.75)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      '${state.owner!.name} 사장님의 카페',
+                      key: const Key('hud-owner'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: kGold, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Row(
             children: [
-              _stat('냥', '${state.coins}', kGold),
+              CoinStat(coins: state.coins),
               const SizedBox(width: 14),
               _stat('평판', '${state.rep}', const Color(0xFFFF9EB0)),
               const Spacer(),
@@ -318,10 +340,10 @@ class DaySummary extends StatelessWidget {
             line('오늘 수입', '${state.earnedToday}냥', kGold),
             line('평판', '${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed),
             const SizedBox(height: 16),
-            const Text(
-              '★ 목표 달성  ★ 목표의 1.5배  ★ 화난 손님 0명\n내일은 목표가 70냥 오르고 손님이 조금 더 급해져요.',
+            Text(
+              '★ 목표 달성  ★ 목표의 1.5배  ★ 화난 손님 0명\n내일 목표는 ${CafeState.goalForDay(state.day + 1)}냥, 손님이 조금 더 급해져요.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.5),
+              style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.5),
             ),
           ],
         ),
@@ -494,4 +516,57 @@ class TellerPicker extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// 위쪽 '냥' 숫자. 돈이 늘면 숫자가 잠깐 커졌다가 돌아와서, 날아온 동전이 '들어갔다'는 느낌을 준다.
+/// 동전이 날아오는 시간(약 0.5초)에 맞춰 조금 늦게 커진다.
+class CoinStat extends StatefulWidget {
+  const CoinStat({super.key, required this.coins});
+
+  final int coins;
+
+  @override
+  State<CoinStat> createState() => _CoinStatState();
+}
+
+class _CoinStatState extends State<CoinStat> {
+  bool _pop = false;
+  Timer? _timer;
+
+  @override
+  void didUpdateWidget(CoinStat old) {
+    super.didUpdateWidget(old);
+    if (widget.coins > old.coins) {
+      _timer?.cancel();
+      _timer = Timer(const Duration(milliseconds: 450), () {
+        if (!mounted) return;
+        setState(() => _pop = true);
+        _timer = Timer(const Duration(milliseconds: 160), () {
+          if (mounted) setState(() => _pop = false);
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Text('냥', style: TextStyle(color: kInk, fontSize: 12)),
+      const SizedBox(width: 4),
+      AnimatedScale(
+        key: const Key('hud-coins'),
+        scale: _pop ? 1.3 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        alignment: Alignment.centerLeft,
+        child: Text('${widget.coins}', style: const TextStyle(color: kGold, fontSize: 18)),
+      ),
+    ],
+  );
 }

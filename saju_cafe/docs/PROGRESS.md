@@ -48,8 +48,20 @@
   이름·색은 lib/app_brand.dart 한 곳. CafeState._saveKey → saveKey(공개). 테스트 3개 추가(test/home_page_test.dart), 기존 스모크 테스트는 Start 누르고 시작. 19개 통과. 게시.
   GitHub: Game-Projects 를 clone 은 됐지만 push 는 git proxy 가 거절(403: "damdambam/Game-Projects is not in this session's authorized repository set"). 루틴 세션의 소스(sources)에 저장소가 없어서임 — 사용자 GitHub 앱 설정 문제가 아닐 수 있음. 커밋 내용: 저장소 루트에 saju_cafe/ 폴더(app 내용 + tools/ + README.md), build/.dart_tool/.idea/iml 제외, 글꼴 ttf 포함.
 
+- 12/17 18시 교대: 캐릭터 만들기·꾸미기 화면 완성(사용자 요청). 홈 → Start → (캐릭터 없으면) 캐릭터 만들기 → 게임. 캐릭터 있으면 바로 게임, 홈에 '캐릭터 꾸미기'.
+  성별(여/남) → 얼굴형·눈·코·입술·머리·상의·하의·신발·액세서리 각 3개 → 이름(1~8글자, 빈 이름 거절). 위 단계 단추로 아무 부위나 이동, 큰 미리보기 + 카드마다 작은 미리보기.
+  파일: lib/data/character_options.dart(선택지 데이터, 16×24 도트 층), models/character_model.dart, services/character_service.dart(저장본 'owner' 칸, id 로 저장), controllers/character_controller.dart, pages/character_create_page.dart, ui/character_sprite.dart(paintCharacter, CharacterView).
+  게임: CafeState.owner, 캐릭터만 있는 저장본=새 게임. 위 막대 "OO 사장님의 카페"+작은 캐릭터, 카페 위쪽 가운데 카운터 뒤 주인(OwnerComponent, 이름 표시). v0.3. 테스트 30개 통과(test/character_test.dart 11개). 게시.
+
+- 12/17 21:37 교대(다듬기): 동전이 튄 뒤 위 '냥' 숫자 쪽으로 빨려 올라감(CoinBurst 0.4초부터 제곱 곡선, life 0.88, coinTarget (16,-6)), HUD '냥' 숫자가 0.45초 뒤 잠깐 1.3배(CoinStat, Timer 는 dispose 에서 취소). 캐릭터 이름 단계에서 키보드가 뜨면 미리보기 작게·단계 단추 숨김(키보드 높이는 Scaffold 바깥 context 에서 읽음), 카드·단추 HitTestBehavior.opaque. 테스트 33개 통과(effects 1개, character 2개 추가). decisions.md 4줄.
+
+- 12/18 00:37 교대(밸런스): 손님 흐름 시뮬레이션(파이썬, 게임 밖; 200판×10일, 반응 1.5초/3초 플레이어)으로 확인 → 3~4일차 고비(느린 플레이어 4일차 실패 74%). 하루 목표를 100+55n+2n²(n=날짜−1)로 바꿈(3일차 218, 4일차 283, 10일차 757). CafeState.goalForDay 추가, 결산 화면 '내일 목표 N냥' 실제 숫자. design.md·decisions.md 갱신. 테스트 33개 통과.
+  관찰(바꾸지 않음): 7일차 이후 수입이 약 700~780냥에서 멈춤 — 손님 간격 하한 2초+대기석 5칸이 손님 수를 묶음. 기획 문서 방향이 나오면 다룰 것.
+
+- 12/18 03:37 교대(다듬기): 카페 주인 도트를 Picture 로 한 번 그려 두고 재사용(OwnerComponent, 캐릭터 바뀌면 다시 그림), 손님이 딱 맞는 상담을 받으면 주인이 '♪'와 0.6초 폴짝(SajuGame.owner.cheer()), 이름 글자 수를 보이는 글자(characters) 단위로 검사. 테스트 35개 통과. decisions.md 3줄.
+
 ## 다음 할 일 (우선순위)
-0. GitHub push 재시도(매 교대 시작에 clone 후 saju_cafe/ 로 복사·커밋·push). 거절되면 메모만.
+0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
 2. (완료 12/15 21시) 하루 목표·보상·난이도
 3. (완료 12/16 00시) 손님 종류·걷기·수정구슬 반짝임
