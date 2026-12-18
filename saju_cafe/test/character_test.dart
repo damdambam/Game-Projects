@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saju_cafe/pages/character_create_page.dart';
@@ -63,6 +64,37 @@ void main() {
       expect(c.state.optionOf(PartType.shoes).label, '구두');
       c.pick(PartType.hair, 3); // 없는 번호는 무시
       expect(c.state.pickOf(PartType.hair), 2);
+    });
+
+    test('무작위는 성별·이름을 두고 부위를 바꾸며, 누를 때마다 모습이 달라진다', () {
+      final c = CharacterController();
+      c.selectGender(Gender.male);
+      c.setName('담');
+      final rng = Random(7);
+      for (var i = 0; i < 30; i++) {
+        final before = {for (final p in PartType.values) p: c.state.pickOf(p)};
+        c.randomize(rng);
+        final after = {for (final p in PartType.values) p: c.state.pickOf(p)};
+        expect(after, isNot(equals(before)));
+        expect(c.state.gender, Gender.male);
+        expect(c.state.name, '담');
+        for (final p in PartType.values) {
+          expect(after[p], inInclusiveRange(0, optionsFor(p, Gender.male).length - 1));
+        }
+      }
+    });
+
+    testWidgets('만들기 화면의 무작위 단추를 누르면 미리보기가 바뀐다', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final c = CharacterController();
+      await tester.pumpWidget(MaterialApp(home: CharacterCreatePage(controller: c, onDone: (_) {})));
+      await tester.pump();
+      CharacterView preview() => tester.widget<CharacterView>(find.byKey(const Key('char-preview')));
+      final before = PartType.values.map((p) => preview().character.pickOf(p)).toList();
+      await tester.tap(find.byKey(const Key('char-random')));
+      await tester.pump();
+      final after = PartType.values.map((p) => preview().character.pickOf(p)).toList();
+      expect(after, isNot(equals(before)));
     });
 
     test('성별을 바꾸면 머리 선택지가 바뀐다', () {

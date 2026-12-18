@@ -89,19 +89,21 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final state = CafeState();
   late final SajuGame game;
   bool ready = false;
   bool shopOpen = false;
   bool summaryOpen = false;
   bool helpOpen = false;
+  bool pauseOpen = false;
   int? pickerBooth; // 역술가 고르기 창이 열린 부스
   String? toast;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     game = SajuGame(state);
     game.onDayEnd = () => setState(() => summaryOpen = true);
     game.onToast = _showToast;
@@ -113,6 +115,39 @@ class _GameScreenState extends State<GameScreen> {
       });
       if (!had) game.pauseEngine();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// 앱이 화면 뒤로 가면(다른 앱으로 전환, 화면 잠금, 탭 바꾸기) 쉬기 창을 띄운다.
+  /// 돌아왔을 때 손님이 화나서 나가 있지 않게 하려는 것.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed || !mounted) return;
+    _pause();
+  }
+
+  bool get _panelOpen => shopOpen || summaryOpen || helpOpen || pauseOpen || pickerBooth != null;
+
+  /// 다른 창이 하나도 없을 때만 영업을 다시 돌린다.
+  void _resumeIfFree() {
+    if (!_panelOpen) game.resumeEngine();
+  }
+
+  void _pause() {
+    // 이미 다른 창 때문에 멈춰 있거나 하루가 끝났으면 쉬기 창은 필요 없다.
+    if (!ready || _panelOpen || game.dayEnded) return;
+    game.pauseEngine();
+    setState(() => pauseOpen = true);
+  }
+
+  void _resume() {
+    setState(() => pauseOpen = false);
+    _resumeIfFree();
   }
 
   void _showToast(String msg) {
@@ -133,7 +168,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _closePicker() {
     setState(() => pickerBooth = null);
-    if (!shopOpen && !summaryOpen && !helpOpen) game.resumeEngine();
+    _resumeIfFree();
   }
 
   void _openShop() {
@@ -143,7 +178,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _closeShop() {
     setState(() => shopOpen = false);
-    if (!summaryOpen) game.resumeEngine();
+    _resumeIfFree();
   }
 
   @override
@@ -165,6 +200,7 @@ class _GameScreenState extends State<GameScreen> {
                     Expanded(child: GameWidget(game: game)),
                     _BottomBar(
                       onShop: _openShop,
+                      onPause: _pause,
                       onHelp: () {
                         game.pauseEngine();
                         setState(() => helpOpen = true);
@@ -203,9 +239,10 @@ class _GameScreenState extends State<GameScreen> {
                   HelpPanel(
                     onClose: () {
                       setState(() => helpOpen = false);
-                      game.resumeEngine();
+                      _resumeIfFree();
                     },
                   ),
+                if (pauseOpen) PausePanel(onResume: _resume),
               ],
             ),
           ),
@@ -216,8 +253,9 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.onShop, required this.onHelp});
+  const _BottomBar({required this.onShop, required this.onPause, required this.onHelp});
   final VoidCallback onShop;
+  final VoidCallback onPause;
   final VoidCallback onHelp;
 
   @override
@@ -230,6 +268,8 @@ class _BottomBar extends StatelessWidget {
           Expanded(
             child: PixelButton(label: '상점', onTap: onShop, big: true),
           ),
+          const SizedBox(width: 8),
+          PixelButton(key: const Key('pause-button'), label: '쉬기', onTap: onPause, big: true),
           const SizedBox(width: 8),
           PixelButton(label: '도움말', onTap: onHelp, big: true),
         ],

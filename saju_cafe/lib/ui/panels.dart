@@ -367,6 +367,7 @@ class HelpPanel extends StatelessWidget {
       '2일차부터 학생(급하고 연애 고민), 직장인(돈을 많이 내고 직장 고민), 3일차부터 할머니(느긋하지만 걸음이 느리고 건강 고민)가 와요.',
       '하루 목표 수입을 넘기면 별과 보너스를 받아요. 화난 손님 없이 끝내면 별이 하나 더!',
       '번 돈으로 상점에서 역술가를 고용하고 부스를 늘려 보세요.',
+      '잠깐 자리를 비울 땐 아래 \'쉬기\'를 눌러요. 다른 앱으로 넘어가도 저절로 쉬어요.',
     ];
     return _Sheet(
       title: '사주 카페 경영기',
@@ -569,4 +570,43 @@ class _CoinStatState extends State<CoinStat> {
       ),
     ],
   );
+}
+
+/// 잠깐 쉬기 창. '쉬기' 버튼을 누르거나 앱이 뒤로 가면(아이폰에서 다른 앱으로 전환·잠금) 뜬다.
+/// 쉬는 동안 손님 참을성·영업 시간이 멈춘다.
+class PausePanel extends StatelessWidget {
+  const PausePanel({super.key, required this.onResume});
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Container(
+        color: const Color(0xCC000000),
+        alignment: Alignment.center,
+        child: Container(
+          width: 260,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+          decoration: BoxDecoration(
+            color: kDeep,
+            border: Border.all(color: kGold, width: 3),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('잠깐 쉬는 중', style: TextStyle(color: kGold, fontSize: 20)),
+              const SizedBox(height: 10),
+              const Text(
+                '손님들도 차 한 잔 마시며 기다려요.\n영업 시간이 멈춰 있어요.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: kInk, fontSize: 13, height: 1.5),
+              ),
+              const SizedBox(height: 16),
+              PixelButton(key: const Key('pause-resume'), label: '계속하기', onTap: onResume, big: true),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

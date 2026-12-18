@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 
@@ -52,6 +54,23 @@ class CharacterController extends ChangeNotifier {
     final n = optionsFor(part, _state.gender).length;
     if (index < 0 || index >= n) return;
     _state = _state.withPick(part, index);
+    notifyListeners();
+  }
+
+  /// 성별·이름은 그대로 두고 모든 부위를 무작위로 고른다.
+  /// 지금과 똑같은 모습이 다시 나오면 한 부위를 바꿔, 누를 때마다 모습이 달라지게 한다.
+  void randomize([Random? rng]) {
+    final r = rng ?? Random();
+    final picks = <PartType, int>{
+      for (final part in PartType.values) part: r.nextInt(optionsFor(part, _state.gender).length),
+    };
+    final same = PartType.values.every((p) => picks[p] == _state.pickOf(p));
+    if (same) {
+      final part = PartType.values[r.nextInt(PartType.values.length)];
+      final n = optionsFor(part, _state.gender).length;
+      picks[part] = (picks[part]! + 1) % n;
+    }
+    _state = _state.copyWith(picks: picks);
     notifyListeners();
   }
 

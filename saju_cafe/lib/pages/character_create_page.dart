@@ -117,6 +117,7 @@ class _CharacterCreatePageState extends State<CharacterCreatePage> {
       child: Column(
         children: [
           // 발밑에 나무 바닥 한 줄을 깔아 카페 안에 서 있는 느낌을 준다.
+          // 오른쪽 위 '무작위' 단추는 고르기 어려울 때 한 번에 모습을 정해 준다(키보드가 뜨면 숨김).
           Stack(
             alignment: Alignment.bottomCenter,
             children: [
@@ -127,6 +128,14 @@ class _CharacterCreatePageState extends State<CharacterCreatePage> {
               ),
             ],
           ),
+          if (!compact)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 10, top: 4),
+                child: PixelButton(key: const Key('char-random'), label: '무작위', onTap: _c.randomize),
+              ),
+            ),
           const SizedBox(height: 8),
           Text(
             name.isEmpty ? '이름을 지어 주세요' : '$name 사장님',

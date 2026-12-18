@@ -82,3 +82,9 @@
 ## 문제/메모
 - /mnt/project-files 없음 → 위 이어받는 법으로 대체.
 - 로컬 헤드리스 브라우저 설치 실패(playwright 다운로드 막힘) → 브라우저 확인은 사용자의 아이폰에 의존.
+
+- 12/18 18:37 교대(다듬기): 아래 막대 '쉬기' 버튼(key pause-button) + PausePanel('잠깐 쉬는 중', '계속하기' key pause-resume), 앱이 뒤로 가면(AppLifecycleState != resumed) 자동 쉬기(다른 창 열려 있거나 하루 끝이면 생략), 창 닫을 때 _resumeIfFree 로 통일, 도움말 한 줄. test/pause_test.dart 4개, 총 39개 통과. decisions.md 3줄.
+
+- 12/18 21:37 교대(다듬기): 홈 화면에 캐릭터가 있으면 수정 구슬 옆에 주인 캐릭터(CharacterView scale 4, key home-owner)가 들썩이며 서 있음. HomeModel 이 이름 대신 CharacterModel owner 를 갖고 ownerName 은 getter. 꾸미기 끝나면 홈이 다시 읽어 그림도 바뀜. 테스트 40개 통과. decisions.md 1줄.
+
+- 12/19 00:37 교대(다듬기): 캐릭터 만들기 미리보기 아래 '무작위' 단추(key char-random, 키보드 뜨면 숨김) — 성별·이름은 두고 9개 부위를 무작위로, 이전과 같은 모습이면 한 부위를 바꿔 누를 때마다 달라짐(CharacterController.randomize([Random])). 테스트 +2, 총 42개 통과. decisions.md 1줄.

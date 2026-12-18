@@ -1,4 +1,5 @@
 import '../app_brand.dart';
+import 'character_model.dart';
 
 /// 홈 화면에 보여 줄 내용.
 class HomeModel {
@@ -9,15 +10,18 @@ class HomeModel {
   /// 저장된 게임이 있으면 그 날짜(일차), 없으면 null.
   final int? savedDay;
 
+  /// 만들어 둔 카페 주인 캐릭터. 아직 없으면 null.
+  final CharacterModel? owner;
+
   /// 만들어 둔 캐릭터 이름. 아직 없으면 null.
-  final String? ownerName;
+  String? get ownerName => owner?.name;
 
   const HomeModel({
     this.title = AppBrand.title,
     this.subtitle = AppBrand.subtitle,
     this.startLabel = AppBrand.startLabel,
     this.savedDay,
-    this.ownerName,
+    this.owner,
   });
 
   bool get hasCharacter => ownerName != null;
@@ -36,14 +40,14 @@ class HomeModel {
     String? subtitle,
     String? startLabel,
     int? savedDay,
-    String? ownerName,
+    CharacterModel? owner,
   }) {
     return HomeModel(
       title: title ?? this.title,
       subtitle: subtitle ?? this.subtitle,
       startLabel: startLabel ?? this.startLabel,
       savedDay: savedDay ?? this.savedDay,
-      ownerName: ownerName ?? this.ownerName,
+      owner: owner ?? this.owner,
     );
   }
 }
