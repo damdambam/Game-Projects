@@ -9,9 +9,12 @@ import '../ui/panels.dart' show PixelButton;
 /// 앱을 열면 처음 뜨는 홈(타이틀) 화면.
 /// [onStart] 는 Start 버튼을 누르면 불린다. 보통 게임 화면으로 넘어간다.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.onStart, this.controller});
+  const HomePage({super.key, required this.onStart, this.onEditCharacter, this.controller});
 
   final VoidCallback onStart;
+
+  /// 캐릭터를 이미 만들었을 때 보이는 '캐릭터 꾸미기' 버튼. 꾸미기가 끝나면 홈 화면 내용을 다시 읽는다.
+  final Future<void> Function()? onEditCharacter;
   final HomeController? controller;
 
   @override
@@ -99,6 +102,20 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               big: true,
                             ),
                           ),
+                          if (s.hasCharacter && widget.onEditCharacter != null) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: 200,
+                              child: PixelButton(
+                                key: const Key('home-edit-character'),
+                                label: '캐릭터 꾸미기',
+                                onTap: () async {
+                                  await widget.onEditCharacter!();
+                                  if (mounted) await _controller.initialize();
+                                },
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Text(
                             _controller.isLoading ? ' ' : s.continueHint,

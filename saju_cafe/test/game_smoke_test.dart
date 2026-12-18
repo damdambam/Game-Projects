@@ -4,7 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('게임 화면이 뜨고 영업이 진행된다', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    // 캐릭터만 만들고 아직 영업한 적 없는 저장본 = 새 게임
+    SharedPreferences.setMockInitialValues({'saju_cafe_save_v1': '{"owner":{"g":"male","n":"담","p":{}}}'});
     await tester.pumpWidget(const SajuCafeApp());
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('Start'));
@@ -29,7 +30,7 @@ void main() {
 
   testWidgets('3일차: 새 손님 종류가 와도 영업이 끝까지 돈다', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'saju_cafe_save_v1': '{"coins":500,"rep":10,"day":3,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}]}',
+      'saju_cafe_save_v1': '{"coins":500,"rep":10,"day":3,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}],"owner":{"g":"female","n":"담비","p":{}}}',
     });
     await tester.pumpWidget(const SajuCafeApp());
     await tester.pump(const Duration(milliseconds: 100));
@@ -48,7 +49,7 @@ void main() {
 
   testWidgets('상점의 자리 버튼으로 역술가를 바꾼다', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'saju_cafe_save_v1': '{"coins":50,"rep":0,"day":1,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]},{"n":"도화","s":0,"k":[2,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}]}',
+      'saju_cafe_save_v1': '{"coins":50,"rep":0,"day":1,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]},{"n":"도화","s":0,"k":[2,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}],"owner":{"g":"female","n":"담비","p":{}}}',
     });
     await tester.pumpWidget(const SajuCafeApp());
     await tester.pump(const Duration(milliseconds: 100));

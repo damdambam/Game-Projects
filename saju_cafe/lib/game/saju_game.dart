@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 
+import '../ui/character_sprite.dart' show paintCharacter;
 import 'sprites.dart';
 import 'state.dart';
 
@@ -62,6 +63,9 @@ class SajuGame extends FlameGame {
   /// 부스를 길게 누르면(또는 역술가 없는 부스를 누르면) UI가 역술가 고르기 창을 연다.
   void Function(int booth)? onBoothMenu;
 
+  /// 카운터 뒤에 서 있는 카페 주인(플레이어 캐릭터).
+  final OwnerComponent owner = OwnerComponent();
+
   /// 지금 상담 중인 부스인가 (상담 중에는 역술가를 바꿀 수 없다).
   bool boothBusy(int i) => i < boothComps.length && boothComps[i].client != null;
 
@@ -74,6 +78,7 @@ class SajuGame extends FlameGame {
     camera.viewfinder.anchor = Anchor.topLeft;
     world.add(Background());
     world.add(HintArrow());
+    world.add(owner);
     _syncBooths();
     _syncDecor();
     state.addListener(_onState);
@@ -205,6 +210,7 @@ class SajuGame extends FlameGame {
     world.add(CoinBurst(c.position + Vector2(8, 4), count: (pay / 8).round().clamp(3, 9), seed: _rng.nextInt(1 << 30)));
     boothComps[boothIndex].client = null;
     c.leave(happy: match);
+    if (match) owner.cheer();
     if (!state.tutorialDone) {
       state.finishTutorial();
       onToast?.call('잘했어요! 오늘 목표 ${state.dayGoal}냥을 벌어 보세요');
@@ -558,34 +564,60 @@ class FloatText extends TextComponent {
 }
 
 // ---------------------------------------------------------------- 동전 튀기
-/// 상담이 끝나면 도트 동전이 위로 튀었다가 떨어지며 사라진다. 소리 없이도 '벌었다'는 손맛을 준다.
+/// 상담이 끝나면 도트 동전이 위로 튀었다가, 화면 위 '냥' 숫자 쪽으로 빨려 올라가며 사라진다.
+/// 소리 없이도 '벌었다, 지갑에 들어갔다'는 손맛을 준다.
 class CoinBurst extends PositionComponent {
-  CoinBurst(Vector2 pos, {required int count, int seed = 0}) : super(position: pos, priority: 19) {
+  CoinBurst(Vector2 pos, {required int count, int seed = 0, Vector2? target})
+    : _target = (target ?? coinTarget) - pos,
+      super(position: pos, priority: 19) {
     final r = Random(seed);
     for (var i = 0; i < count; i++) {
-      _p.add([0, 0, (r.nextDouble() - 0.5) * 70, -50 - r.nextDouble() * 40, r.nextDouble() * 0.15]);
+      _p.add([0, 0, (r.nextDouble() - 0.5) * 70, -50 - r.nextDouble() * 40, r.nextDouble() * 0.15, 0, 0]);
     }
   }
 
-  // 각 동전: x, y, 가로 속도, 세로 속도, 출발 지연
+  /// 동전이 날아갈 곳(세계 좌표). 게임 화면 바로 위, 왼쪽에 있는 '냥' 숫자 쪽이다.
+  static final Vector2 coinTarget = Vector2(16, -6);
+
+  // 각 동전: x, y, 가로 속도, 세로 속도, 출발 지연, 날기 시작한 x, y
   final List<List<double>> _p = [];
+  final Vector2 _target;
   double _t = 0;
-  static const life = 0.8;
+  static const life = 0.88;
+
+  /// 이 시간부터 동전이 '냥' 쪽으로 날아간다.
+  static const flyAt = 0.4;
   final _gold = Paint()..color = const Color(0xFFFFD45E);
   final _shine = Paint()..color = const Color(0xFFFFF4C2);
   final _edge = Paint()..color = const Color(0xFF8A5A1E);
 
   int get alive => _t < life ? _p.length : 0;
 
+  /// 동전 하나의 지금 자리 (테스트용).
+  Vector2 coinAt(int i) => Vector2(_p[i][0], _p[i][1]) + position;
+
   @override
   void update(double dt) {
     super.update(dt);
+    final before = _t;
     _t += dt;
     for (final c in _p) {
       if (_t < c[4]) continue;
-      c[0] += c[2] * dt;
-      c[1] += c[3] * dt;
-      c[3] += 220 * dt; // 중력
+      if (_t < flyAt) {
+        c[0] += c[2] * dt;
+        c[1] += c[3] * dt;
+        c[3] += 220 * dt; // 중력
+      } else {
+        if (before < flyAt) {
+          c[5] = c[0];
+          c[6] = c[1];
+        }
+        // 천천히 출발해 점점 빨라지는 곡선(제곱)으로 목표에 닿는다.
+        final k = ((_t - flyAt) / (life - flyAt)).clamp(0.0, 1.0);
+        final e = k * k;
+        c[0] = c[5] + (_target.x - c[5]) * e;
+        c[1] = c[6] + (_target.y - c[6]) * e;
+      }
     }
     if (_t >= life) removeFromParent();
   }
@@ -734,5 +766,73 @@ class HintArrow extends PositionComponent with HasGameReference<SajuGame> {
         canvas.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), ch == '#' ? _edge : _fill);
       }
     }
+  }
+}
+
+// ---------------------------------------------------------------- 주인(플레이어 캐릭터)
+/// 플레이어가 만든 캐릭터가 위쪽 두 부스 사이 작은 카운터 뒤에 서 있다.
+class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
+  OwnerComponent() : super(position: Vector2(82, 46), size: Vector2(16, 24), priority: 1);
+
+  /// 기뻐서 폴짝 뛰는 시간(초).
+  static const double cheerTime = 0.6;
+
+  double _t = 0;
+  double _cheer = 0;
+  final _desk = Paint()..color = const Color(0xFF5E3B25);
+  final _deskTop = Paint()..color = const Color(0xFF8A5A3A);
+  final _edge = Paint()..color = const Color(0xFF1B1226);
+
+  // 캐릭터 도트(약 300칸)를 매 프레임 새로 칠하지 않도록 한 번 그려 둔 그림을 다시 쓴다.
+  Object? _cachedFor;
+  Picture? _picture;
+
+  /// 지금 폴짝 뛰는 중인가 (테스트용).
+  bool get cheering => _cheer > 0;
+
+  /// 손님이 고민에 딱 맞는 상담을 받고 기뻐 나갈 때 주인도 폴짝 뛴다.
+  void cheer() => _cheer = cheerTime;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _t += dt;
+    if (_cheer > 0) _cheer = (_cheer - dt).clamp(0, cheerTime);
+  }
+
+  Picture? _pictureFor(Object owner) {
+    if (!identical(owner, _cachedFor)) {
+      _picture?.dispose();
+      final rec = PictureRecorder();
+      paintCharacter(Canvas(rec), game.state.owner!);
+      _picture = rec.endRecording();
+      _cachedFor = owner;
+    }
+    return _picture;
+  }
+
+  @override
+  void onRemove() {
+    _picture?.dispose();
+    _picture = null;
+    super.onRemove();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    final owner = game.state.owner;
+    if (owner == null) return;
+    // 1.2초마다 한 칸 숨쉬듯 들썩, 기쁠 때는 2칸 폴짝
+    final double bob = _cheer > 0 ? -2.0 * sin(pi * (1 - _cheer / cheerTime)) : ((_t % 1.2) < 0.6 ? 0.0 : 1.0);
+    canvas.save();
+    canvas.translate(0, bob.roundToDouble());
+    canvas.drawPicture(_pictureFor(owner)!);
+    canvas.restore();
+    if (_cheer > 0) _textSmall.render(canvas, '♪', Vector2(17, -2 + bob.roundToDouble()), anchor: Anchor.center);
+    // 카운터: 허리 아래를 가린다
+    canvas.drawRect(const Rect.fromLTWH(-6, 17, 28, 9), _edge);
+    canvas.drawRect(const Rect.fromLTWH(-5, 18, 26, 7), _desk);
+    canvas.drawRect(const Rect.fromLTWH(-5, 18, 26, 2), _deskTop);
+    _textSmall.render(canvas, owner.name, Vector2(8, 27), anchor: Anchor.topCenter);
   }
 }

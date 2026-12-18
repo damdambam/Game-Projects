@@ -18,11 +18,14 @@ void main() {
     expect(s.hire(), isTrue);
     expect(s.booths[1].tellerIndex, 1);
   });
-  test('하루 목표: 1일차 100냥, 3일차 240냥', () {
+  test('하루 목표: 1일차 100냥, 3일차 218냥, 10일차 757냥', () {
     final s = CafeState();
     expect(s.dayGoal, 100);
     s.day = 3;
-    expect(s.dayGoal, 240);
+    expect(s.dayGoal, 218);
+    s.day = 10;
+    expect(s.dayGoal, 757);
+    expect(CafeState.goalForDay(4), 283);
   });
 
   test('별: 미달 0, 달성 1, 1.5배 2, 화난 손님 없으면 +1', () {

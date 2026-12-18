@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'app_brand.dart';
 import 'game/saju_game.dart';
 import 'game/state.dart';
+import 'pages/character_create_page.dart';
 import 'pages/home_page.dart';
+import 'services/character_service.dart';
 import 'ui/panels.dart';
 
 void main() {
@@ -30,20 +32,52 @@ class SajuCafeApp extends StatelessWidget {
   }
 }
 
-/// 앱 첫 화면: 홈 화면을 보여 주고, Start 를 누르면 게임 화면으로 바꾼다.
+/// 앱 첫 화면: 홈 화면을 보여 준다.
+/// Start → (캐릭터가 아직 없으면) 캐릭터 만들기 → 게임 화면.
+/// 캐릭터가 있으면 Start 는 바로 게임 화면으로 간다.
 class HomeRoute extends StatelessWidget {
   const HomeRoute({super.key});
+
+  static PageRouteBuilder<void> _fade(Widget page) => PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (_, _, _) => page,
+    transitionsBuilder: (_, anim, _, child) => FadeTransition(opacity: anim, child: child),
+  );
+
+  Future<void> _start(BuildContext context) async {
+    final nav = Navigator.of(context);
+    final owner = await CharacterService().load();
+    if (owner != null) {
+      nav.pushReplacement(_fade(const GameScreen()));
+      return;
+    }
+    nav.pushReplacement(
+      _fade(
+        CharacterCreatePage(
+          onDone: (_) => nav.pushReplacement(_fade(const GameScreen())),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context) async {
+    final nav = Navigator.of(context);
+    final owner = await CharacterService().load();
+    await nav.push(
+      _fade(
+        CharacterCreatePage(
+          initial: owner,
+          onDone: (_) => nav.pop(),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return HomePage(
-      onStart: () => Navigator.of(context).pushReplacement(
-        PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 300),
-          pageBuilder: (_, _, _) => const GameScreen(),
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(opacity: anim, child: child),
-        ),
-      ),
+      onStart: () => _start(context),
+      onEditCharacter: () => _edit(context),
     );
   }
 }

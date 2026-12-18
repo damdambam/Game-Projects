@@ -14,8 +14,8 @@ void main() {
     expect(find.text('처음 오셨군요! 카페 문을 열어 볼까요?'), findsOneWidget);
   });
 
-  testWidgets('Start 를 누르면 게임 화면으로 넘어간다', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+  testWidgets('캐릭터가 있으면 Start 를 누르면 게임 화면으로 넘어간다', (tester) async {
+    SharedPreferences.setMockInitialValues({'saju_cafe_save_v1': '{"owner":{"g":"female","n":"담","p":{}}}'});
     await tester.pumpWidget(const SajuCafeApp());
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('Start'));

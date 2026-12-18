@@ -15,7 +15,7 @@ class AppBrand {
   static const startLabel = 'Start';
 
   /// 화면 아래 작은 버전 표시.
-  static const version = 'v0.2';
+  static const version = 'v0.3';
 
   // 홈 화면 색
   static const background = Color(0xFF1B1226); // 밤하늘
