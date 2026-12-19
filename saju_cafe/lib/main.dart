@@ -68,6 +68,7 @@ class HomeRoute extends StatelessWidget {
         CharacterCreatePage(
           initial: owner,
           onDone: (_) => nav.pop(),
+          onCancel: () => nav.pop(),
         ),
       ),
     );
@@ -199,6 +200,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     ),
                     Expanded(child: GameWidget(game: game)),
                     _BottomBar(
+                      state: state,
                       onShop: _openShop,
                       onPause: _pause,
                       onHelp: () {
@@ -253,7 +255,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.onShop, required this.onPause, required this.onHelp});
+  const _BottomBar({required this.state, required this.onShop, required this.onPause, required this.onHelp});
+  final CafeState state;
   final VoidCallback onShop;
   final VoidCallback onPause;
   final VoidCallback onHelp;
@@ -266,7 +269,7 @@ class _BottomBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: PixelButton(label: '상점', onTap: onShop, big: true),
+            child: ShopButton(state: state, onTap: onShop),
           ),
           const SizedBox(width: 8),
           PixelButton(key: const Key('pause-button'), label: '쉬기', onTap: onPause, big: true),

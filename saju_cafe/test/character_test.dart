@@ -236,6 +236,29 @@ void main() {
   });
 
   group('다듬기', () {
+    testWidgets('꾸미기에서 닫기를 누르면 저장 없이 홈으로 돌아간다', (tester) async {
+      const save = '{"coins":500,"rep":10,"day":4,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}],"owner":{"g":"female","n":"담","p":{}}}';
+      SharedPreferences.setMockInitialValues({CafeState.saveKey: save});
+      await tester.pumpWidget(const SajuCafeApp());
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(const Key('home-edit-character')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('step-6'))); // 상의
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('opt-top-1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('char-close')));
+      await settle(tester);
+      expect(find.text('Start'), findsOneWidget);
+      final p = await SharedPreferences.getInstance();
+      expect(p.getString(CafeState.saveKey), save);
+    });
+
+    testWidgets('처음 만들 때는 닫기 단추가 없다', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: CharacterCreatePage(onDone: (_) {})));
+      expect(find.byKey(const Key('char-close')), findsNothing);
+    });
+
     testWidgets('키보드가 올라오면 미리보기가 작아지고 단계 단추가 숨는다', (tester) async {
       Widget page(double inset) => MaterialApp(
         home: Builder(

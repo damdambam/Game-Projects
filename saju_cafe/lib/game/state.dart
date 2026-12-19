@@ -110,6 +110,10 @@ class CafeState extends ChangeNotifier {
   int lastBonus = 0;
   int bestStreak = 0;
 
+  /// 지금까지 가장 많이 번 하루 수입(보너스 제외)과, 방금 결산에서 그 기록을 넘었는지.
+  int bestDayEarned = 0;
+  bool lastWasRecord = false;
+
   final _rng = Random();
 
   /// 날이 갈수록 손님이 조금 더 자주 오고, 덜 참는다.
@@ -143,6 +147,23 @@ class CafeState extends ChangeNotifier {
   int get buildCost => 150 * booths.length;
   int boothUpgradeCost(Booth b) => 60 * b.level;
   int trainCost(Teller t) => 50 * t.trainLevel;
+
+  /// 상점에서 지금 살 수 있는 것 중 가장 싼 값 (살 수 있는 게 하나도 없으면 null).
+  int? get cheapestAffordable {
+    final costs = <int>[
+      hireCost,
+      if (booths.length < maxBooths) buildCost,
+      if (decor < 5) decorCost,
+      for (final b in booths)
+        if (b.level < 5) boothUpgradeCost(b),
+      for (final t in tellers)
+        if (t.canTrain) trainCost(t),
+    ].where((c) => c <= coins);
+    return costs.isEmpty ? null : costs.reduce(min);
+  }
+
+  /// 상점 단추에 '살 수 있어요' 표시를 띄울지.
+  bool get canBuySomething => cheapestAffordable != null;
   int get decorCost => 100 * (decor + 1);
 
   int payFor(Teller t, Worry w, [CustomerType type = CustomerType.regular]) =>
@@ -276,6 +297,9 @@ class CafeState extends ChangeNotifier {
     lastBonus = bonusFor(lastStars, dayGoal);
     coins += lastBonus;
     if (lastStars > 0) rep += lastStars;
+    // 첫 기록(0냥)은 '새 기록'으로 치지 않는다: 1일차에 늘 뜨면 의미가 없다.
+    lastWasRecord = bestDayEarned > 0 && earnedToday > bestDayEarned;
+    if (earnedToday > bestDayEarned) bestDayEarned = earnedToday;
     notifyListeners();
     save();
   }
@@ -306,6 +330,7 @@ class CafeState extends ChangeNotifier {
     'day': day,
     'decor': decor,
     'tut': tutorialDone,
+    'best': bestDayEarned,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
     if (owner != null) 'owner': owner!.toJson(),
@@ -336,6 +361,7 @@ class CafeState extends ChangeNotifier {
       rep = j['rep'] as int;
       day = j['day'] as int;
       decor = j['decor'] as int;
+      bestDayEarned = (j['best'] as int?) ?? 0;
       tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
       tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
       booths = (j['booths'] as List).map((e) => Booth.fromJson(e as Map<String, dynamic>)).toList();
@@ -356,6 +382,8 @@ class CafeState extends ChangeNotifier {
     tutorialDone = false;
     lastStars = 0;
     lastBonus = 0;
+    bestDayEarned = 0;
+    lastWasRecord = false;
     tellers = [
       Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
     ];

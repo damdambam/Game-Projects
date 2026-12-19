@@ -338,6 +338,10 @@ class DaySummary extends StatelessWidget {
             line('상담한 손님', '${state.servedToday}명'),
             line('화나서 간 손님', '${state.angryToday}명', state.angryToday > 0 ? kRed : kInk),
             line('오늘 수입', '${state.earnedToday}냥', kGold),
+            if (state.lastWasRecord)
+              const Text('새 기록!', key: Key('summary-record'), style: TextStyle(color: kGold, fontSize: 14))
+            else if (state.bestDayEarned > 0)
+              Text('최고 기록 ${state.bestDayEarned}냥', key: const Key('summary-best'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             line('평판', '${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed),
             const SizedBox(height: 16),
             Text(
@@ -607,6 +611,48 @@ class PausePanel extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 아래 막대의 '상점' 단추. 지금 돈으로 살 수 있는 게 있으면 오른쪽 위에 빨간 '!' 표시가 붙는다.
+class ShopButton extends StatelessWidget {
+  const ShopButton({super.key, required this.state, required this.onTap});
+  final CafeState state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (_, _) {
+        final show = state.canBuySomething;
+        return Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough, // 아래 막대에서 단추가 남은 너비를 다 차지하도록
+          children: [
+            PixelButton(key: const Key('shop-button'), label: '상점', onTap: onTap, big: true),
+            if (show)
+              Positioned(
+                right: -4,
+                top: -6,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const Key('shop-badge'),
+                    width: 18,
+                    height: 18,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: kRed,
+                      border: Border.all(color: kDeep, width: 2),
+                    ),
+                    child: const Text('!', style: TextStyle(color: kInk, fontSize: 11, height: 1)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

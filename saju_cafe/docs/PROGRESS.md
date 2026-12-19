@@ -60,6 +60,10 @@
 
 - 12/18 03:37 교대(다듬기): 카페 주인 도트를 Picture 로 한 번 그려 두고 재사용(OwnerComponent, 캐릭터 바뀌면 다시 그림), 손님이 딱 맞는 상담을 받으면 주인이 '♪'와 0.6초 폴짝(SajuGame.owner.cheer()), 이름 글자 수를 보이는 글자(characters) 단위로 검사. 테스트 35개 통과. decisions.md 3줄.
 
+- 12/19 03:37 교대(다듬기): 캐릭터 꾸미기(홈에서 들어갈 때만) 제목 줄 오른쪽 '닫기' 단추(key char-close, CharacterCreatePage.onCancel) — 저장 없이 홈으로. 처음 만들 때는 없음. 테스트 +2, 총 44개 통과. decisions.md 1줄. main.dart.js·src-bundle.json patch 게시.
+
+- 12/19 21:37 교대(다듬기): 상점에서 지금 살 수 있는 게 있으면 아래 막대 '상점' 단추 오른쪽 위 빨간 '!'(ShopButton, key shop-button/shop-badge; CafeState.cheapestAffordable/canBuySomething, 최대 항목 제외). test/shop_badge_test.dart 3개, 총 50개 통과. decisions.md 1줄.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -88,3 +92,9 @@
 - 12/18 21:37 교대(다듬기): 홈 화면에 캐릭터가 있으면 수정 구슬 옆에 주인 캐릭터(CharacterView scale 4, key home-owner)가 들썩이며 서 있음. HomeModel 이 이름 대신 CharacterModel owner 를 갖고 ownerName 은 getter. 꾸미기 끝나면 홈이 다시 읽어 그림도 바뀜. 테스트 40개 통과. decisions.md 1줄.
 
 - 12/19 00:37 교대(다듬기): 캐릭터 만들기 미리보기 아래 '무작위' 단추(key char-random, 키보드 뜨면 숨김) — 성별·이름은 두고 9개 부위를 무작위로, 이전과 같은 모습이면 한 부위를 바꿔 누를 때마다 달라짐(CharacterController.randomize([Random])). 테스트 +2, 총 42개 통과. decisions.md 1줄.
+
+- 12/19 03:37 교대(다듬기): 캐릭터 꾸미기(홈에서 들어갈 때만) '닫기' 단추(key char-close) — 저장 없이 홈으로. 테스트 44개 통과.
+
+- 12/19 18:37 교대(다듬기): 하루 최고 수입 기록 — CafeState.bestDayEarned(저장 'best'), lastWasRecord(closeDay 에서, 첫 기록은 새 기록 아님). 결산 화면 오늘 수입 아래 '새 기록!'(key summary-record) 또는 '최고 기록 N냥'(key summary-best). test/record_test.dart 3개, 총 47개 통과. decisions.md 1줄.
+
+- 12/20 00:37 교대(다듬기): 참을성 35% 아래(곧 화낼) 손님이 0.8초마다 0.3초씩 좌우로 1칸 떨기(CustomerComponent.isUrgent/shakeAt, 걱정 아이콘도 함께, 참을성 막대는 고정). test/urgent_test.dart 2개, 총 52개 통과. decisions.md 1줄.

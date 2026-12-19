@@ -511,15 +511,29 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
 
   bool get _moving => _target != null;
 
+  /// 참을성이 35% 아래로 떨어져 곧 화낼 손님인가.
+  bool get urgent => phase == CustomerPhase.waiting && isUrgent(waited, patience);
+
+  /// 기다린 시간이 참을성의 65% 를 넘으면 '곧 화냄'.
+  static bool isUrgent(double waited, double patience) => waited / patience > 0.65;
+
+  /// 곧 화낼 손님은 0.8초마다 0.3초 동안 좌우로 1칸씩 떤다(그 밖에는 0).
+  static double shakeAt(double anim, {required bool urgent}) {
+    if (!urgent) return 0;
+    if (anim % 0.8 >= 0.3) return 0;
+    return (anim * 20).floor().isEven ? -1 : 1;
+  }
+
   @override
   void render(Canvas canvas) {
     final frames = Sprites.byType[type]![outfit];
     final step = (_anim * 6 * type.walkMul).floor() % 2;
     final frame = _moving ? frames[step] : frames[0];
-    // 걸을 때는 한 칸씩 통통 튄다
-    frame.render(canvas, position: Vector2(0, _moving && step == 1 ? 7 : 8));
+    final dx = shakeAt(_anim, urgent: urgent);
+    // 걸을 때는 한 칸씩 통통 튄다, 곧 화낼 손님은 좌우로 떤다
+    frame.render(canvas, position: Vector2(dx, _moving && step == 1 ? 7 : 8));
     if (phase == CustomerPhase.waiting || phase == CustomerPhase.walkingIn) {
-      Sprites.worryIcons[worry.index]!.render(canvas, position: Vector2(4, -1));
+      Sprites.worryIcons[worry.index]!.render(canvas, position: Vector2(4 + dx, -1));
     }
     if (phase == CustomerPhase.leaving) {
       (_happy ? Sprites.iconHappy : Sprites.iconAngry).render(canvas, position: Vector2(4, -1));

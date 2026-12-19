@@ -10,10 +10,12 @@ import '../ui/panels.dart' show PixelButton, kDeep, kGold, kInk, kPurple, kViole
 /// 카페 주인(플레이어) 캐릭터를 만들고 꾸미는 화면.
 /// 성별 → 얼굴형·눈·코·입술·머리·상의·하의·신발·액세서리 → 이름 순서로 고른다.
 /// [onDone] 은 저장이 끝난 뒤 불린다.
+/// [onCancel] 이 있으면 제목 줄에 '닫기' 단추가 생겨, 저장하지 않고 나갈 수 있다(꾸미기 때).
 class CharacterCreatePage extends StatefulWidget {
-  const CharacterCreatePage({super.key, required this.onDone, this.initial, this.controller});
+  const CharacterCreatePage({super.key, required this.onDone, this.initial, this.controller, this.onCancel});
 
   final void Function(CharacterModel character) onDone;
+  final VoidCallback? onCancel;
   final CharacterModel? initial;
   final CharacterController? controller;
 
@@ -93,10 +95,21 @@ class _CharacterCreatePageState extends State<CharacterCreatePage> {
     color: kPurple,
     width: double.infinity,
     padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Text(
-      _editing ? '캐릭터 꾸미기' : '내 캐릭터 만들기',
-      textAlign: TextAlign.center,
-      style: const TextStyle(color: kGold, fontSize: 18),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Text(
+          _editing ? '캐릭터 꾸미기' : '내 캐릭터 만들기',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: kGold, fontSize: 18),
+        ),
+        // 꾸미기 도중 마음이 바뀌면 저장하지 않고 홈으로 돌아간다(아이폰 웹에는 뒤로 단추가 없다).
+        if (widget.onCancel != null)
+          Positioned(
+            right: 8,
+            child: PixelButton(key: const Key('char-close'), label: '닫기', onTap: widget.onCancel),
+          ),
+      ],
     ),
   );
 
