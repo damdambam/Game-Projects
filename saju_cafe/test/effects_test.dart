@@ -51,4 +51,28 @@ void main() {
     o.update(0.3);
     expect(o.cheering, false);
   });
+
+  test('주인 한숨: 0.9초 동안 쉬고 멈춘다', () {
+    final o = OwnerComponent();
+    expect(o.sighing, false);
+    o.sigh();
+    expect(o.sighing, true);
+    o.update(0.6);
+    expect(o.sighing, true);
+    o.update(0.4);
+    expect(o.sighing, false);
+  });
+
+  test('주인 한숨: 기뻐 뛰는 중에는 한숨 쉬지 않고, 기쁨이 한숨을 끊는다', () {
+    final o = OwnerComponent();
+    o.cheer();
+    o.sigh();
+    expect(o.sighing, false);
+    expect(o.cheering, true);
+    o.update(0.7);
+    o.sigh();
+    expect(o.sighing, true);
+    o.cheer();
+    expect(o.sighing, false);
+  });
 }

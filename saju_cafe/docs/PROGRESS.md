@@ -64,6 +64,8 @@
 
 - 12/19 21:37 교대(다듬기): 상점에서 지금 살 수 있는 게 있으면 아래 막대 '상점' 단추 오른쪽 위 빨간 '!'(ShopButton, key shop-button/shop-badge; CafeState.cheapestAffordable/canBuySomething, 최대 항목 제외). test/shop_badge_test.dart 3개, 총 50개 통과. decisions.md 1줄.
 
+- 12/20 21:37 교대(다듬기): 영업 중 오늘 목표 처음 넘으면 토스트 '오늘 목표 달성! ★ N냥이면 별 하나 더', 1.5배 처음 넘으면 '별 하나 더! ★★ 화난 손님 없이 끝내면 별 3개' + 주인 cheer. CafeState.earn 이 int(0/1/2) 반환. test/goal_milestone_test.dart 2개, 총 58개 통과. decisions.md 1줄.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -98,3 +100,6 @@
 - 12/19 18:37 교대(다듬기): 하루 최고 수입 기록 — CafeState.bestDayEarned(저장 'best'), lastWasRecord(closeDay 에서, 첫 기록은 새 기록 아님). 결산 화면 오늘 수입 아래 '새 기록!'(key summary-record) 또는 '최고 기록 N냥'(key summary-best). test/record_test.dart 3개, 총 47개 통과. decisions.md 1줄.
 
 - 12/20 00:37 교대(다듬기): 참을성 35% 아래(곧 화낼) 손님이 0.8초마다 0.3초씩 좌우로 1칸 떨기(CustomerComponent.isUrgent/shakeAt, 걱정 아이콘도 함께, 참을성 막대는 고정). test/urgent_test.dart 2개, 총 52개 통과. decisions.md 1줄.
+- 12/20 03:37 교대(다듬기): 결산 화면 '상담한 손님' 아래 '그중 딱 맞는 상담 N명 ♥'(key summary-matched, 손님 0명이면 숨김). CafeState.matchedToday(earn(match) 때 +1, nextDay/새 게임 때 0, 저장 안 함). test/matched_test.dart 2개, 총 54개 통과. decisions.md 1줄.
+- 12/20 18:37 교대(다듬기): 화난 손님이 나가면 주인이 0.9초 한숨(OwnerComponent.sigh()/sighing, 1칸 내려앉고 '…', cheer 중이면 무시, cheer 가 sigh 끊음; customerAngry 에서 호출). test/effects_test.dart +2, 총 56개 통과. decisions.md 1줄.
+- 12/21 00:37 교대(다듬기): 하루 남은 시간 10초 아래로 처음 내려가면 토스트 '10초 남았어요! 기다리는 손님부터 받아요'(CafeState.tick 이 bool 반환, lastCallSeconds=10), 위 남은 시간 칸이 마지막 10초 동안 0.5초마다 빨간 바탕으로 깜빡임(key time-left). test/last_call_test.dart 2개, 총 60개 통과. decisions.md 1줄.

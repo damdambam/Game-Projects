@@ -127,7 +127,7 @@ class SajuGame extends FlameGame {
       if (_closeDelay <= 0) onDayEnd?.call();
     }
     if (dayEnded || paused) return;
-    state.tick(dt);
+    if (state.tick(dt)) onToast?.call('10초 남았어요! 기다리는 손님부터 받아요');
     if (state.dayOver) {
       _endDay();
       return;
@@ -205,15 +205,19 @@ class SajuGame extends FlameGame {
     final t = state.tellers[booth.tellerIndex!];
     final pay = state.payFor(t, c.worry, c.type);
     final match = state.isMatch(t, c.worry);
-    state.earn(pay, match: match);
+    final milestone = state.earn(pay, match: match);
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
     world.add(CoinBurst(c.position + Vector2(8, 4), count: (pay / 8).round().clamp(3, 9), seed: _rng.nextInt(1 << 30)));
     boothComps[boothIndex].client = null;
     c.leave(happy: match);
-    if (match) owner.cheer();
+    if (match || milestone > 0) owner.cheer();
     if (!state.tutorialDone) {
       state.finishTutorial();
       onToast?.call('잘했어요! 오늘 목표 ${state.dayGoal}냥을 벌어 보세요');
+    } else if (milestone == 1) {
+      onToast?.call('오늘 목표 달성! ★ ${(state.dayGoal * 1.5).round()}냥이면 별 하나 더');
+    } else if (milestone == 2) {
+      onToast?.call('별 하나 더! ★★ 화난 손님 없이 끝내면 별 3개');
     }
   }
 
@@ -223,6 +227,7 @@ class SajuGame extends FlameGame {
     state.angry();
     world.add(FloatText('평판 -3', c.position + Vector2(-4, -10), color: const Color(0xFFE0475B)));
     c.leave(happy: false);
+    owner.sigh();
   }
 
   void _endDay() {
@@ -793,6 +798,7 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
 
   double _t = 0;
   double _cheer = 0;
+  double _sigh = 0;
   final _desk = Paint()..color = const Color(0xFF5E3B25);
   final _deskTop = Paint()..color = const Color(0xFF8A5A3A);
   final _edge = Paint()..color = const Color(0xFF1B1226);
@@ -805,13 +811,30 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
   bool get cheering => _cheer > 0;
 
   /// 손님이 고민에 딱 맞는 상담을 받고 기뻐 나갈 때 주인도 폴짝 뛴다.
-  void cheer() => _cheer = cheerTime;
+  void cheer() {
+    _cheer = cheerTime;
+    _sigh = 0;
+  }
+
+  /// 한숨 쉬는 시간(초).
+  static const double sighTime = 0.9;
+
+  /// 지금 한숨 쉬는 중인가 (테스트용).
+  bool get sighing => _sigh > 0;
+
+  /// 손님이 기다리다 화나서 나가면 주인이 어깨를 한 칸 떨구고 '…' 한숨을 쉰다.
+  /// 기뻐 뛰는 중이면 그 기쁨을 끊지 않는다.
+  void sigh() {
+    if (_cheer > 0) return;
+    _sigh = sighTime;
+  }
 
   @override
   void update(double dt) {
     super.update(dt);
     _t += dt;
     if (_cheer > 0) _cheer = (_cheer - dt).clamp(0, cheerTime);
+    if (_sigh > 0) _sigh = (_sigh - dt).clamp(0, sighTime);
   }
 
   Picture? _pictureFor(Object owner) {
@@ -837,12 +860,18 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
     final owner = game.state.owner;
     if (owner == null) return;
     // 1.2초마다 한 칸 숨쉬듯 들썩, 기쁠 때는 2칸 폴짝
-    final double bob = _cheer > 0 ? -2.0 * sin(pi * (1 - _cheer / cheerTime)) : ((_t % 1.2) < 0.6 ? 0.0 : 1.0);
+    // 한숨 쉴 때는 1칸 내려앉은 채로 멈춘다
+    final double bob = _cheer > 0
+        ? -2.0 * sin(pi * (1 - _cheer / cheerTime))
+        : _sigh > 0
+        ? 1.0
+        : ((_t % 1.2) < 0.6 ? 0.0 : 1.0);
     canvas.save();
     canvas.translate(0, bob.roundToDouble());
     canvas.drawPicture(_pictureFor(owner)!);
     canvas.restore();
     if (_cheer > 0) _textSmall.render(canvas, '♪', Vector2(17, -2 + bob.roundToDouble()), anchor: Anchor.center);
+    if (_sigh > 0) _textSmall.render(canvas, '…', Vector2(17, -1), anchor: Anchor.center);
     // 카운터: 허리 아래를 가린다
     canvas.drawRect(const Rect.fromLTWH(-6, 17, 28, 9), _edge);
     canvas.drawRect(const Rect.fromLTWH(-5, 18, 26, 7), _desk);

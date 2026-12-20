@@ -142,12 +142,16 @@ class _TimeLeftState extends State<_TimeLeft> {
   Widget build(BuildContext context) {
     return StreamBuilder<int>(
       stream: _ticks,
-      builder: (_, _) {
+      builder: (_, snap) {
         final left = (CafeState.dayLength - widget.state.dayTime).clamp(0, CafeState.dayLength).ceil();
+        // 마지막 10초는 0.5초마다 빨간 바탕/글자를 번갈아 깜빡인다.
+        final hurry = left > 0 && left <= CafeState.lastCallSeconds;
+        final flash = hurry && ((snap.data ?? 0) ~/ 2).isEven;
         return Container(
+          key: const Key('time-left'),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          color: kDeep,
-          child: Text('$left초', style: TextStyle(color: left <= 10 ? kRed : kInk, fontSize: 14)),
+          color: flash ? kRed : kDeep,
+          child: Text('$left초', style: TextStyle(color: flash ? kInk : (hurry ? kRed : kInk), fontSize: 14)),
         );
       },
     );
@@ -336,6 +340,8 @@ class DaySummary extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             line('상담한 손님', '${state.servedToday}명'),
+            if (state.servedToday > 0)
+              Text('그중 딱 맞는 상담 ${state.matchedToday}명 ♥', key: const Key('summary-matched'), style: const TextStyle(color: Color(0xFFE88AA8), fontSize: 12)),
             line('화나서 간 손님', '${state.angryToday}명', state.angryToday > 0 ? kRed : kInk),
             line('오늘 수입', '${state.earnedToday}냥', kGold),
             if (state.lastWasRecord)

@@ -101,6 +101,7 @@ class CafeState extends ChangeNotifier {
 
   // 오늘 기록
   int servedToday = 0;
+  int matchedToday = 0; // 전문 분야가 딱 맞은 상담 수
   int earnedToday = 0;
   int angryToday = 0;
   int repAtDayStart = 0;
@@ -186,12 +187,20 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
-  void earn(int amount, {required bool match}) {
+  /// 돈을 번다. 이번에 오늘 목표를 처음 넘으면 1, 목표 1.5배(별 하나 더)를 처음 넘으면 2, 아니면 0.
+  int earn(int amount, {required bool match}) {
+    final before = earnedToday;
+    final goal = dayGoal;
+    final more = (goal * 1.5).round();
     coins += amount;
     earnedToday += amount;
     servedToday += 1;
+    if (match) matchedToday += 1;
     rep += match ? 2 : 1;
     notifyListeners();
+    if (before < more && earnedToday >= more) return 2;
+    if (before < goal && earnedToday >= goal) return 1;
+    return 0;
   }
 
   void angry() {
@@ -285,8 +294,15 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
-  void tick(double dt) {
+  /// 하루가 끝나기 전 '곧 끝나요' 알림을 띄우는 남은 시간(초).
+  static const lastCallSeconds = 10.0;
+
+  /// 시간을 흘린다. 남은 시간이 [lastCallSeconds] 아래로 처음 내려간 순간에만 true.
+  bool tick(double dt) {
+    final before = dayLength - dayTime;
     dayTime += dt;
+    final after = dayLength - dayTime;
+    return before > lastCallSeconds && after <= lastCallSeconds && after > 0;
   }
 
   bool get dayOver => dayTime >= dayLength;
@@ -314,6 +330,7 @@ class CafeState extends ChangeNotifier {
     day += 1;
     dayTime = 0;
     servedToday = 0;
+    matchedToday = 0;
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = rep;
@@ -389,6 +406,7 @@ class CafeState extends ChangeNotifier {
     ];
     booths = [Booth(tellerIndex: 0), Booth()];
     servedToday = 0;
+    matchedToday = 0;
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = 0;
