@@ -141,7 +141,12 @@ class SajuGame extends FlameGame {
 
   void _spawn() {
     final seat = waiting.indexWhere((c) => c == null);
-    if (seat < 0) return; // 대기석이 꽉 찼으면 그냥 지나간다
+    if (seat < 0) {
+      // 대기석이 꽉 찼으면 손님이 문 앞에서 돌아간다.
+      state.missed();
+      world.add(FloatText('자리가 없네…', Vector2(70, 268), color: const Color(0xFFBFB3D6)));
+      return;
+    }
     final types = CafeState.typesForDay(state.day);
     final type = types[_rng.nextInt(types.length)];
     final worry = type.worries[_rng.nextInt(type.worries.length)];
@@ -207,6 +212,9 @@ class SajuGame extends FlameGame {
     final match = state.isMatch(t, c.worry);
     final milestone = state.earn(pay, match: match);
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
+    if (match && state.matchStreak >= 2) {
+      world.add(FloatText('${state.matchStreak}연속!', c.position + Vector2(-2, -20), color: const Color(0xFFE88AA8)));
+    }
     world.add(CoinBurst(c.position + Vector2(8, 4), count: (pay / 8).round().clamp(3, 9), seed: _rng.nextInt(1 << 30)));
     boothComps[boothIndex].client = null;
     c.leave(happy: match);
@@ -258,8 +266,7 @@ class SajuGame extends FlameGame {
     _sign?.removeFromParent();
     _sign = null;
     _spawnTimer = 1.5;
-    if (state.day == 2) onToast?.call('오늘부터 학생과 직장인 손님이 와요!');
-    if (state.day == 3) onToast?.call('오늘부터 할머니 손님도 와요. 느긋하지만 걸음이 느려요');
+    onToast?.call(state.dayStartMessage);
   }
 }
 
@@ -312,6 +319,9 @@ class Background extends PositionComponent with HasGameReference<SajuGame> {
 }
 
 // ---------------------------------------------------------------- 부스
+/// 손님을 고른 동안 부스 표시: 없음 / 빈 부스(노랑) / 딱 맞는 역술가(분홍 ♥).
+enum BoothHighlight { none, free, match }
+
 class BoothComponent extends PositionComponent with TapCallbacks, HasGameReference<SajuGame> {
   BoothComponent(this.index) : super(position: kBoothSlots[index] - Vector2(4, 14), size: Vector2(40, 52), priority: 2);
 
@@ -371,8 +381,50 @@ class BoothComponent extends PositionComponent with TapCallbacks, HasGameReferen
       canvas.drawRect(Rect.fromLTWH(6, 30, 28 * progress, 3), _bar);
     }
     final sel = game.selected;
-    if (sel != null && ti != null && client == null) {
+    final hl = highlightFor(
+      selected: sel != null && sel.phase == CustomerPhase.waiting,
+      hasTeller: ti != null,
+      busy: client != null,
+      match: sel != null && ti != null && game.state.isMatch(game.state.tellers[ti], sel.worry),
+    );
+    if (hl == BoothHighlight.free) {
       canvas.drawRect(Rect.fromLTWH(0.5, 0.5, size.x - 1, size.y - 1), _hl);
+    } else if (hl == BoothHighlight.match) {
+      // 딱 맞는 부스: 분홍 테두리가 반짝이고, 위에 작은 도트 하트
+      final on = (_glow * 4).floor() % 2 == 0;
+      canvas.drawRect(Rect.fromLTWH(0.5, 0.5, size.x - 1, size.y - 1), on ? _hlMatch : _hlMatchDim);
+      _renderHeart(canvas, size.x - 9, 6);
+    }
+  }
+
+  /// 손님을 고른 동안 이 부스를 어떻게 표시할지. 상담 중이거나 역술가가 없으면 표시 안 함.
+  static BoothHighlight highlightFor({
+    required bool selected,
+    required bool hasTeller,
+    required bool busy,
+    required bool match,
+  }) {
+    if (!selected || !hasTeller || busy) return BoothHighlight.none;
+    return match ? BoothHighlight.match : BoothHighlight.free;
+  }
+
+  final _hlMatch = Paint()
+    ..color = const Color(0xFFE88AA8)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  final _hlMatchDim = Paint()
+    ..color = const Color(0x88E88AA8)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  final _heart = Paint()..color = const Color(0xFFE88AA8);
+
+  // 5×4 도트 하트
+  static const _heartDots = ['.#.#.', '#####', '.###.', '..#..'];
+  void _renderHeart(Canvas canvas, double x, double y) {
+    for (var r = 0; r < _heartDots.length; r++) {
+      for (var c = 0; c < 5; c++) {
+        if (_heartDots[r][c] == '#') canvas.drawRect(Rect.fromLTWH(x + c, y + r, 1, 1), _heart);
+      }
     }
   }
 

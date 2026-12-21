@@ -66,6 +66,9 @@
 
 - 12/20 21:37 교대(다듬기): 영업 중 오늘 목표 처음 넘으면 토스트 '오늘 목표 달성! ★ N냥이면 별 하나 더', 1.5배 처음 넘으면 '별 하나 더! ★★ 화난 손님 없이 끝내면 별 3개' + 주인 cheer. CafeState.earn 이 int(0/1/2) 반환. test/goal_milestone_test.dart 2개, 총 58개 통과. decisions.md 1줄.
 
+- 12/21 21:37 교대(다듬기): 딱 맞는 상담 연속 — CafeState.matchStreak/bestStreak(안 맞는 상담·화난 손님이면 끊김, nextDay·새 게임 때 0, 저장 안 함), 2연속부터 손님 위 분홍 'N연속!' FloatText, 결산 '최고 N번 연속으로 딱 맞았어요'(key summary-streak, 2 미만이면 숨김). test/streak_test.dart 2개, 총 66개 통과. decisions.md 1줄.
+- 12/22 00:37 교대(다듬기): 손님을 고르면 그 고민에 딱 맞는 역술가의 빈 부스에 분홍 테두리 깜빡임+도트 ♥(BoothComponent.highlightFor → BoothHighlight none/free/match, 나머지 빈 부스는 예전 노란 테두리), 도움말 한 줄 보충. test/booth_hint_test.dart 2개, 총 68개 통과. decisions.md 1줄.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -103,3 +106,5 @@
 - 12/20 03:37 교대(다듬기): 결산 화면 '상담한 손님' 아래 '그중 딱 맞는 상담 N명 ♥'(key summary-matched, 손님 0명이면 숨김). CafeState.matchedToday(earn(match) 때 +1, nextDay/새 게임 때 0, 저장 안 함). test/matched_test.dart 2개, 총 54개 통과. decisions.md 1줄.
 - 12/20 18:37 교대(다듬기): 화난 손님이 나가면 주인이 0.9초 한숨(OwnerComponent.sigh()/sighing, 1칸 내려앉고 '…', cheer 중이면 무시, cheer 가 sigh 끊음; customerAngry 에서 호출). test/effects_test.dart +2, 총 56개 통과. decisions.md 1줄.
 - 12/21 00:37 교대(다듬기): 하루 남은 시간 10초 아래로 처음 내려가면 토스트 '10초 남았어요! 기다리는 손님부터 받아요'(CafeState.tick 이 bool 반환, lastCallSeconds=10), 위 남은 시간 칸이 마지막 10초 동안 0.5초마다 빨간 바탕으로 깜빡임(key time-left). test/last_call_test.dart 2개, 총 60개 통과. decisions.md 1줄.
+- 12/21 03:37 교대(다듬기): 대기석 5칸이 꽉 차서 손님이 못 들어오면 문 앞에 '자리가 없네…'(연보라) 떠오르고 CafeState.missed()/missedToday(+1, nextDay·새 게임 때 0, 저장 안 함). 결산 '화나서 간 손님' 위에 '자리가 없어 돌아간 손님 N명'(key summary-missed, 0명이면 숨김). test/missed_test.dart 2개, 총 62개 통과. decisions.md 1줄.
+- 12/21 18:37 교대(다듬기): 새 날 시작 토스트 'N일차 시작! 오늘 목표 N냥'(CafeState.dayStartMessage; 2일차 '· 학생과 직장인 손님이 와요', 3일차 '· 할머니 손님도 와요(걸음이 느려요)'; startNextDay 의 예전 2·3일차 토스트를 대신함), 토스트 표시 시간 CafeState.toastMillis(20자 넘으면 글자당 +60ms, 1.8~3.5초). test/day_start_test.dart 2개. decisions.md 1줄.

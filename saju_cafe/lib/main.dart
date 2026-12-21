@@ -153,7 +153,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _showToast(String msg) {
     setState(() => toast = msg);
-    Future.delayed(const Duration(milliseconds: 1800), () {
+    Future.delayed(Duration(milliseconds: CafeState.toastMillis(msg)), () {
       if (mounted && toast == msg) setState(() => toast = null);
     });
   }

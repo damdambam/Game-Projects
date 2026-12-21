@@ -102,6 +102,7 @@ class CafeState extends ChangeNotifier {
   // 오늘 기록
   int servedToday = 0;
   int matchedToday = 0; // 전문 분야가 딱 맞은 상담 수
+  int missedToday = 0; // 대기석이 꽉 차서 그냥 돌아간 손님 수(저장 안 함)
   int earnedToday = 0;
   int angryToday = 0;
   int repAtDayStart = 0;
@@ -109,7 +110,8 @@ class CafeState extends ChangeNotifier {
   // 마지막 결산 결과 (closeDay 가 채운다)
   int lastStars = 0;
   int lastBonus = 0;
-  int bestStreak = 0;
+  int bestStreak = 0; // 오늘 딱 맞는 상담 최고 연속 횟수(저장 안 함)
+  int matchStreak = 0; // 지금 이어지는 딱 맞는 상담 연속 횟수(저장 안 함)
 
   /// 지금까지 가장 많이 번 하루 수입(보너스 제외)과, 방금 결산에서 그 기록을 넘었는지.
   int bestDayEarned = 0;
@@ -195,7 +197,13 @@ class CafeState extends ChangeNotifier {
     coins += amount;
     earnedToday += amount;
     servedToday += 1;
-    if (match) matchedToday += 1;
+    if (match) {
+      matchedToday += 1;
+      matchStreak += 1;
+      if (matchStreak > bestStreak) bestStreak = matchStreak;
+    } else {
+      matchStreak = 0;
+    }
     rep += match ? 2 : 1;
     notifyListeners();
     if (before < more && earnedToday >= more) return 2;
@@ -203,9 +211,16 @@ class CafeState extends ChangeNotifier {
     return 0;
   }
 
+  /// 대기석이 꽉 차서 손님이 돌아갔다.
+  void missed() {
+    missedToday += 1;
+    notifyListeners();
+  }
+
   void angry() {
     rep = max(0, rep - 3);
     angryToday += 1;
+    matchStreak = 0;
     notifyListeners();
   }
 
@@ -331,12 +346,27 @@ class CafeState extends ChangeNotifier {
     dayTime = 0;
     servedToday = 0;
     matchedToday = 0;
+    matchStreak = 0;
+    bestStreak = 0;
+    missedToday = 0;
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = rep;
     notifyListeners();
     save();
   }
+
+  /// 새 날을 열 때 띄우는 안내. 2·3일차는 새 손님 소식도 함께.
+  String get dayStartMessage {
+    final head = '$day일차 시작! 오늘 목표 $dayGoal냥';
+    if (day == 2) return '$head · 학생과 직장인 손님이 와요';
+    if (day == 3) return '$head · 할머니 손님도 와요(걸음이 느려요)';
+    return head;
+  }
+
+  /// 안내 글이 길면 조금 더 오래 보여 준다(1.8초~3.5초).
+  static int toastMillis(String msg) =>
+      (1800 + (msg.length - 20).clamp(0, 1000) * 60).clamp(1800, 3500);
 
   void touch() => notifyListeners();
 
@@ -407,6 +437,9 @@ class CafeState extends ChangeNotifier {
     booths = [Booth(tellerIndex: 0), Booth()];
     servedToday = 0;
     matchedToday = 0;
+    matchStreak = 0;
+    bestStreak = 0;
+    missedToday = 0;
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = 0;
