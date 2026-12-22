@@ -59,6 +59,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('상점'));
     await tester.pump(const Duration(milliseconds: 100));
+    // 못 사는 줄마다 'N냥 더'가 붙어 줄이 길어졌으니, 자리 버튼이 보이게 내린다.
+    await tester.ensureVisible(find.text('자리').first);
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('자리').first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('1번 부스에 앉힐 역술가'), findsOneWidget);

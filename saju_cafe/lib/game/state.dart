@@ -128,6 +128,9 @@ class CafeState extends ChangeNotifier {
   int get dayGoal => goalForDay(day);
 
   /// [d]일차 목표. 결산 화면이 '내일 목표'를 미리 보여줄 때도 쓴다.
+  /// 값까지 모자란 돈(0 이상). 상점 'N냥 더' 표시에 쓴다.
+  static int shortBy(int coins, int cost) => cost > coins ? cost - coins : 0;
+
   static int goalForDay(int d) {
     final n = d - 1;
     return 100 + 55 * n + 2 * n * n;
@@ -355,6 +358,29 @@ class CafeState extends ChangeNotifier {
     notifyListeners();
     save();
   }
+
+  /// 결산 화면의 '내일을 위한 한마디'. 오늘 가장 아쉬웠던 점 하나만 고른다(없으면 null).
+  static String? tipFor({
+    required int served,
+    required int matched,
+    required int angry,
+    required int missed,
+    required int stars,
+  }) {
+    if (missed >= 3) return '자리가 없어 돌아간 손님이 많았어요. 상점에서 부스를 늘리거나 업그레이드해 상담을 빠르게 해 보세요.';
+    if (angry >= 2) return '화난 손님이 있었어요. 발밑 막대가 짧은 손님부터 먼저 받아 보세요.';
+    if (served >= 4 && matched * 2 < served) return '딱 맞는 상담이 적었어요. 손님을 누르면 맞는 부스에 분홍 ♥ 테두리가 떠요.';
+    if (stars == 3) return '완벽한 하루였어요! 역술가를 훈련하면 더 많은 고민에 딱 맞게 상담해요.';
+    return null;
+  }
+
+  String? get dayTip => tipFor(
+        served: servedToday,
+        matched: matchedToday,
+        angry: angryToday,
+        missed: missedToday,
+        stars: lastStars,
+      );
 
   /// 새 날을 열 때 띄우는 안내. 2·3일차는 새 손님 소식도 함께.
   String get dayStartMessage {

@@ -169,6 +169,20 @@ class SajuGame extends FlameGame {
 
   void selectCustomer(CustomerComponent c) {
     selected = selected == c ? null : c;
+    // 고른 순간 머리 위에 무슨 고민인지 글자로 잠깐 띄운다(그림만으로는 헷갈려서).
+    if (selected == c) {
+      world.add(FloatText(worryTip(c.worry), c.position + Vector2(-6, -12), color: const Color(0xFFCFE8FF)));
+    }
+  }
+
+  /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
+  static String worryTip(Worry w) => '${w.label} 고민';
+
+  /// 상담 중인 부스를 눌렀을 때 알림. 상담 1번은 5초를 부스 속도로 나눈 만큼 걸린다.
+  static String busyBoothHint({required bool walking, required double progress, required double speed}) {
+    if (walking) return '손님이 이 부스로 가는 중이에요';
+    final left = ((1 - progress.clamp(0.0, 1.0)) * 5 / speed).ceil().clamp(1, 99);
+    return '상담 중이에요 · 약 $left초 뒤에 비어요';
   }
 
   void tapBooth(int i) {
@@ -186,7 +200,16 @@ class SajuGame extends FlameGame {
       }
       return;
     }
-    if (comp.client != null) return;
+    final busy = comp.client;
+    if (busy != null) {
+      // 전에는 아무 반응이 없어 눌린 건지 몰랐다. 언제 비는지 알려 준다.
+      onToast?.call(busyBoothHint(
+        walking: busy.phase != CustomerPhase.inSession,
+        progress: comp.progress,
+        speed: booth.speed,
+      ));
+      return;
+    }
     var c = selected;
     if (c == null || c.phase != CustomerPhase.waiting) {
       // 선택이 없으면 가장 오래 기다린 손님

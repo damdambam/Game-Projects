@@ -160,8 +160,11 @@ class _TimeLeftState extends State<_TimeLeft> {
 
 /// 전체 화면을 덮는 판넬 틀.
 class _Sheet extends StatelessWidget {
-  const _Sheet({required this.title, required this.child, this.footer});
+  const _Sheet({required this.title, required this.child, this.footer, this.subtitle});
   final String title;
+
+  /// 제목 아래 작은 글(예: 상점의 '가진 돈 N냥').
+  final String? subtitle;
   final Widget child;
   final Widget? footer;
 
@@ -182,10 +185,16 @@ class _Sheet extends StatelessWidget {
                 width: double.infinity,
                 color: kPurple,
                 padding: const EdgeInsets.all(10),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: kGold, fontSize: 20),
+                child: Column(
+                  children: [
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: kGold, fontSize: 20),
+                    ),
+                    if (subtitle != null)
+                      Text(subtitle!, key: const Key('sheet-subtitle'), style: const TextStyle(color: kInk, fontSize: 12)),
+                  ],
                 ),
               ),
               Expanded(child: child),
@@ -252,6 +261,7 @@ class ShopPanel extends StatelessWidget {
         ];
         return _Sheet(
           title: '상점',
+          subtitle: '가진 돈 ${state.coins}냥',
           footer: PixelButton(label: '닫고 영업하기', onTap: onClose, big: true),
           child: ListView(padding: const EdgeInsets.all(10), children: rows),
         );
@@ -294,12 +304,26 @@ class ShopPanel extends StatelessWidget {
           ),
           if (extra != null) ...[const SizedBox(width: 6), extra],
           const SizedBox(width: 8),
-          PixelButton(
-            label: cost == null ? '최대' : '$buyLabel\n$cost냥',
-            enabled: can,
-            onTap: () {
-              if (!buy()) onToast('돈이 모자라요');
-            },
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PixelButton(
+                label: cost == null ? '최대' : '$buyLabel\n$cost냥',
+                enabled: can,
+                onTap: () {
+                  if (!buy()) onToast('돈이 모자라요');
+                },
+              ),
+              if (cost != null && !can)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    '${CafeState.shortBy(state.coins, cost)}냥 더',
+                    key: const Key('shop-short'),
+                    style: const TextStyle(color: Color(0xFFFF8A8A), fontSize: 11),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -353,6 +377,16 @@ class DaySummary extends StatelessWidget {
             else if (state.bestDayEarned > 0)
               Text('최고 기록 ${state.bestDayEarned}냥', key: const Key('summary-best'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             line('평판', '${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed),
+            if (state.dayTip != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                key: const Key('summary-tip'),
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                color: const Color(0x33F2C14E),
+                child: Text('내일을 위한 한마디\n${state.dayTip}', textAlign: TextAlign.center, style: const TextStyle(color: kInk, fontSize: 13, height: 1.5)),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(
               '★ 목표 달성  ★ 목표의 1.5배  ★ 화난 손님 0명\n내일 목표는 ${CafeState.goalForDay(state.day + 1)}냥, 손님이 조금 더 급해져요.',

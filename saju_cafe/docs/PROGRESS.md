@@ -68,7 +68,11 @@
 
 - 12/21 21:37 교대(다듬기): 딱 맞는 상담 연속 — CafeState.matchStreak/bestStreak(안 맞는 상담·화난 손님이면 끊김, nextDay·새 게임 때 0, 저장 안 함), 2연속부터 손님 위 분홍 'N연속!' FloatText, 결산 '최고 N번 연속으로 딱 맞았어요'(key summary-streak, 2 미만이면 숨김). test/streak_test.dart 2개, 총 66개 통과. decisions.md 1줄.
 - 12/22 00:37 교대(다듬기): 손님을 고르면 그 고민에 딱 맞는 역술가의 빈 부스에 분홍 테두리 깜빡임+도트 ♥(BoothComponent.highlightFor → BoothHighlight none/free/match, 나머지 빈 부스는 예전 노란 테두리), 도움말 한 줄 보충. test/booth_hint_test.dart 2개, 총 68개 통과. decisions.md 1줄.
+- 12/22 03:37 교대(다듬기): 손님을 누르면 머리 위에 '연애 고민'처럼 고민 이름이 하늘색 글자로 잠깐 떠오름(SajuGame.worryTip, selectCustomer 에서 FloatText; 선택 풀 때는 안 뜸). test/worry_tip_test.dart 2개, 총 70개 통과. decisions.md 1줄.
 
+- 12/22 18:37 교대(다듬기): 상담 중인 부스를 누르면 '상담 중이에요 · 약 N초 뒤에 비어요'(걸어가는 중이면 '손님이 이 부스로 가는 중이에요') 알림(SajuGame.busyBoothHint; 예전엔 반응 없음). test/busy_booth_test.dart 2개, 총 72개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/22 21:37 교대(다듬기): 상점 제목 아래 '가진 돈 N냥'(_Sheet.subtitle, key sheet-subtitle), 못 사는 줄 구매 단추 아래 빨간 'N냥 더'(key shop-short, CafeState.shortBy). 줄이 길어져 스모크 테스트는 '자리' 단추 ensureVisible 후 탭. test/shop_short_test.dart 2개, 총 74개 통과. decisions.md 1줄.
+- 12/23 00:37 교대(다듬기): 결산 화면 '내일을 위한 한마디'(key summary-tip, CafeState.tipFor/dayTip; 우선순위 돌아간 손님≥3 > 화난 손님≥2 > 딱 맞는 상담<절반(손님≥4) > 별 3개, 없으면 숨김). 이모지는 웹 글꼴에 없어 안 씀. test/day_tip_test.dart 2개, 총 76개 통과. decisions.md 1줄.
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
