@@ -225,7 +225,10 @@ class ShopPanel extends StatelessWidget {
           _section('가게'),
           _row('역술가 고용', '새 역술가가 옵니다. 전문 분야는 와 봐야 알아요. (대기 역술가 ${state.idleTellers}명)', state.hireCost, () {
             final ok = state.hire();
-            if (ok && state.idleTellers > 0) onToast('빈 부스가 없어요. 부스를 길게 눌러 역술가를 바꿀 수 있어요');
+            if (ok) {
+              final i = state.tellers.length - 1;
+              onToast(CafeState.hireMessage(state.tellers[i], seated: state.boothOf(i) != null));
+            }
             return ok;
           }),
           _row(
@@ -238,7 +241,11 @@ class ShopPanel extends StatelessWidget {
             '인테리어 Lv${state.decor}',
             '화분과 소품으로 꾸밉니다. 상담료 +10%',
             state.decor >= 5 ? null : state.decorCost,
-            () => state.buyDecor(),
+            () {
+              final ok = state.buyDecor();
+              if (ok) onToast(state.decorMessage);
+              return ok;
+            },
           ),
           _section('부스'),
           for (var i = 0; i < state.booths.length; i++)
@@ -246,7 +253,11 @@ class ShopPanel extends StatelessWidget {
               '${i + 1}번 부스 Lv${state.booths[i].level}',
               '${_seated(i)} · 속도 ×${state.booths[i].speed.toStringAsFixed(2)}',
               state.booths[i].level >= 5 ? null : state.boothUpgradeCost(state.booths[i]),
-              () => state.upgradeBooth(i),
+              () {
+                final ok = state.upgradeBooth(i);
+                if (ok) onToast(CafeState.boothUpgradeMessage(i, state.booths[i]));
+                return ok;
+              },
               extra: onSeat == null ? null : PixelButton(label: '자리', onTap: () => onSeat!(i)),
             ),
           _section('역술가'),
@@ -255,7 +266,11 @@ class ShopPanel extends StatelessWidget {
               '${state.tellers[i].name} · ${state.tellers[i].title}',
               '실력 ${_skills(state.tellers[i])}',
               state.tellers[i].canTrain ? state.trainCost(state.tellers[i]) : null,
-              () => state.trainTeller(i),
+              () {
+                final ok = state.trainTeller(i);
+                if (ok) onToast(CafeState.trainMessage(state.tellers[i]));
+                return ok;
+              },
               buyLabel: '훈련',
             ),
         ];
@@ -339,16 +354,17 @@ class DaySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repDelta = state.rep - state.repAtDayStart;
-    Widget line(String a, String b, [Color c = kInk]) => Padding(
+    Widget line(String a, Widget b) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Text(a, style: const TextStyle(color: kInk, fontSize: 16)),
           const Spacer(),
-          Text(b, style: TextStyle(color: c, fontSize: 20)),
+          b,
         ],
       ),
     );
+    Widget val(String b, [Color c = kInk]) => Text(b, style: TextStyle(color: c, fontSize: 20));
     return _Sheet(
       title: '${state.day}일차 영업 끝',
       footer: PixelButton(label: '다음 날 문 열기', onTap: onNext, big: true),
@@ -363,20 +379,20 @@ class DaySummary extends StatelessWidget {
               style: TextStyle(color: state.lastStars == 0 ? kRed : kGold, fontSize: 14),
             ),
             const SizedBox(height: 10),
-            line('상담한 손님', '${state.servedToday}명'),
+            line('상담한 손님', val('${state.servedToday}명')),
             if (state.servedToday > 0)
               Text('그중 딱 맞는 상담 ${state.matchedToday}명 ♥', key: const Key('summary-matched'), style: const TextStyle(color: Color(0xFFE88AA8), fontSize: 12)),
             if (state.bestStreak >= 2)
               Text('최고 ${state.bestStreak}번 연속으로 딱 맞았어요', key: const Key('summary-streak'), style: const TextStyle(color: Color(0xFFE88AA8), fontSize: 12)),
             if (state.missedToday > 0)
               Text('자리가 없어 돌아간 손님 ${state.missedToday}명', key: const Key('summary-missed'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
-            line('화나서 간 손님', '${state.angryToday}명', state.angryToday > 0 ? kRed : kInk),
-            line('오늘 수입', '${state.earnedToday}냥', kGold),
+            line('화나서 간 손님', val('${state.angryToday}명', state.angryToday > 0 ? kRed : kInk)),
+            line('오늘 수입', CountUpText(key: const Key('summary-earned'), value: state.earnedToday, suffix: '냥', style: const TextStyle(color: kGold, fontSize: 20))),
             if (state.lastWasRecord)
               const Text('새 기록!', key: Key('summary-record'), style: TextStyle(color: kGold, fontSize: 14))
             else if (state.bestDayEarned > 0)
               Text('최고 기록 ${state.bestDayEarned}냥', key: const Key('summary-best'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
-            line('평판', '${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed),
+            line('평판', val('${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed)),
             if (state.dayTip != null) ...[
               const SizedBox(height: 12),
               Container(
@@ -447,6 +463,37 @@ class HelpPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 숫자가 0 에서 value 까지 짧게 차르르 올라가는 글자. (결산 '오늘 수입')
+class CountUpText extends StatefulWidget {
+  const CountUpText({super.key, required this.value, this.suffix = '', this.style, this.duration = const Duration(milliseconds: 900)});
+  final int value;
+  final String suffix;
+  final TextStyle? style;
+  final Duration duration;
+
+  /// t(0~1) 때 보일 숫자. 처음엔 빠르게, 끝에선 천천히 멈춘다.
+  static int valueAt(int value, double t) => (value * Curves.easeOutCubic.transform(t.clamp(0.0, 1.0))).round();
+
+  @override
+  State<CountUpText> createState() => _CountUpTextState();
+}
+
+class _CountUpTextState extends State<CountUpText> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.duration)..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, _) => Text('${CountUpText.valueAt(widget.value, _c.value)}${widget.suffix}', style: widget.style),
+  );
 }
 
 /// 결산 별: 빈 별 세 개가 놓이고, 딴 별이 하나씩 크게 '쿵' 하고 박힌다.

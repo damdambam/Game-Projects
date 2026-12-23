@@ -73,6 +73,8 @@
 - 12/22 18:37 교대(다듬기): 상담 중인 부스를 누르면 '상담 중이에요 · 약 N초 뒤에 비어요'(걸어가는 중이면 '손님이 이 부스로 가는 중이에요') 알림(SajuGame.busyBoothHint; 예전엔 반응 없음). test/busy_booth_test.dart 2개, 총 72개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/22 21:37 교대(다듬기): 상점 제목 아래 '가진 돈 N냥'(_Sheet.subtitle, key sheet-subtitle), 못 사는 줄 구매 단추 아래 빨간 'N냥 더'(key shop-short, CafeState.shortBy). 줄이 길어져 스모크 테스트는 '자리' 단추 ensureVisible 후 탭. test/shop_short_test.dart 2개, 총 74개 통과. decisions.md 1줄.
 - 12/23 00:37 교대(다듬기): 결산 화면 '내일을 위한 한마디'(key summary-tip, CafeState.tipFor/dayTip; 우선순위 돌아간 손님≥3 > 화난 손님≥2 > 딱 맞는 상담<절반(손님≥4) > 별 3개, 없으면 숨김). 이모지는 웹 글꼴에 없어 안 씀. test/day_tip_test.dart 2개, 총 76개 통과. decisions.md 1줄.
+- 12/23 03:37 교대(다듬기): 손님을 골랐는데 역술가가 앉은 부스가 모두 상담 중이면 '빈 부스가 없어요 · 약 N초 뒤에 하나 비어요' 알림(SajuGame.allBusyHint, selectCustomer). test/all_busy_test.dart 2개, 총 78개 통과. decisions.md 1줄.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -112,3 +114,6 @@
 - 12/21 00:37 교대(다듬기): 하루 남은 시간 10초 아래로 처음 내려가면 토스트 '10초 남았어요! 기다리는 손님부터 받아요'(CafeState.tick 이 bool 반환, lastCallSeconds=10), 위 남은 시간 칸이 마지막 10초 동안 0.5초마다 빨간 바탕으로 깜빡임(key time-left). test/last_call_test.dart 2개, 총 60개 통과. decisions.md 1줄.
 - 12/21 03:37 교대(다듬기): 대기석 5칸이 꽉 차서 손님이 못 들어오면 문 앞에 '자리가 없네…'(연보라) 떠오르고 CafeState.missed()/missedToday(+1, nextDay·새 게임 때 0, 저장 안 함). 결산 '화나서 간 손님' 위에 '자리가 없어 돌아간 손님 N명'(key summary-missed, 0명이면 숨김). test/missed_test.dart 2개, 총 62개 통과. decisions.md 1줄.
 - 12/21 18:37 교대(다듬기): 새 날 시작 토스트 'N일차 시작! 오늘 목표 N냥'(CafeState.dayStartMessage; 2일차 '· 학생과 직장인 손님이 와요', 3일차 '· 할머니 손님도 와요(걸음이 느려요)'; startNextDay 의 예전 2·3일차 토스트를 대신함), 토스트 표시 시간 CafeState.toastMillis(20자 넘으면 글자당 +60ms, 1.8~3.5초). test/day_start_test.dart 2개. decisions.md 1줄.
+- 12/23 18:37 교대(다듬기): 역술가 고용 시 'OO 님이 왔어요 · 잘하는 건 연애 고민' 알림(빈 부스 없으면 '쉬는 중(부스를 길게 눌러 바꿀 수 있어요)' 덧붙임; CafeState.hireMessage, panels.dart 고용 줄). 예전 '빈 부스가 없어요' 알림 대신. test/hire_toast_test.dart 2개, 총 80개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+- 12/23 21:37 교대(다듬기): 훈련 시 'OO 님 연애 실력 Lv3'(만능 3단계면 '· 이제 어떤 고민이든 딱 맞아요', 5면 '· 최고 실력이에요'), 부스 업그레이드 시 'N번 부스 LvN · 상담 속도 ×1.25', 인테리어 시 '인테리어 LvN · 상담료 +N%' 알림(CafeState.trainMessage/boothUpgradeMessage/decorMessage, panels.dart). test/upgrade_toast_test.dart 2개, 총 82개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/24 00:37 교대(다듬기): 결산 화면 '오늘 수입'이 0냥에서 0.9초 동안 올라가 멈춤(ui/panels.dart CountUpText, key summary-earned; DaySummary line() 이 Widget 을 받도록). test/count_up_test.dart 2개, 총 84개 통과. decisions.md 1줄. Flutter 3.50.4.

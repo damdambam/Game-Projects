@@ -172,7 +172,30 @@ class SajuGame extends FlameGame {
     // 고른 순간 머리 위에 무슨 고민인지 글자로 잠깐 띄운다(그림만으로는 헷갈려서).
     if (selected == c) {
       world.add(FloatText(worryTip(c.worry), c.position + Vector2(-6, -12), color: const Color(0xFFCFE8FF)));
+      // 역술가가 앉은 부스가 모두 상담 중이면, 손님을 골라 놓고 헤매지 않게 곧 비는 시간을 알려 준다.
+      final left = <double?>[];
+      for (var i = 0; i < state.booths.length && i < boothComps.length; i++) {
+        final booth = state.booths[i];
+        if (booth.tellerIndex == null) continue;
+        final busy = boothComps[i].client;
+        if (busy == null) {
+          left.add(null);
+        } else {
+          final p = busy.phase == CustomerPhase.inSession ? boothComps[i].progress : 0.0;
+          left.add((1 - p.clamp(0.0, 1.0)) * 5 / booth.speed);
+        }
+      }
+      final hint = allBusyHint(left);
+      if (hint != null) onToast?.call(hint);
     }
+  }
+
+  /// 역술가가 앉은 부스마다 '비기까지 남은 초'(빈 부스는 null)를 받아,
+  /// 모두 상담 중일 때만 가장 빨리 비는 시간을 알려 준다. 빈 부스가 있거나 부스가 없으면 null.
+  static String? allBusyHint(List<double?> secondsLeft) {
+    if (secondsLeft.isEmpty || secondsLeft.any((s) => s == null)) return null;
+    final soonest = secondsLeft.map((s) => s!).reduce(min).ceil().clamp(1, 99);
+    return '빈 부스가 없어요 · 약 $soonest초 뒤에 하나 비어요';
   }
 
   /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.

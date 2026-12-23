@@ -243,6 +243,32 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
+  /// 방금 고용한 역술가 [t] 를 알리는 말. 앉은 부스가 없으면 자리 바꾸는 법을 덧붙인다.
+  static String hireMessage(Teller t, {required bool seated}) {
+    final spec = t.specialty == null ? '모든 고민' : '${t.specialty!.label} 고민';
+    final head = '${t.name} 님이 왔어요 · 잘하는 건 $spec';
+    return seated ? head : '$head · 빈 부스가 없어 쉬는 중(부스를 길게 눌러 바꿀 수 있어요)';
+  }
+
+  /// 훈련을 마친 역술가 [t] 를 알리는 말. 실력이 3이 되면 '딱 맞는 상담'이 됨을, 5면 최고임을 덧붙인다.
+  static String trainMessage(Teller t) {
+    final what = t.specialty == null ? '모든 고민' : t.specialty!.label;
+    final lv = t.trainLevel;
+    final head = '${t.name} 님 $what 실력 Lv$lv';
+    if (lv >= 5) return '$head · 최고 실력이에요';
+    if (t.specialty == null && lv == 3) return '$head · 이제 어떤 고민이든 딱 맞아요';
+    return head;
+  }
+
+  /// 업그레이드한 [i] 번(0부터) 부스를 알리는 말.
+  static String boothUpgradeMessage(int i, Booth b) {
+    final head = '${i + 1}번 부스 Lv${b.level} · 상담 속도 ×${b.speed.toStringAsFixed(2)}';
+    return b.level >= 5 ? '$head · 최고 단계예요' : head;
+  }
+
+  /// 인테리어를 산 뒤 알리는 말.
+  String get decorMessage => '인테리어 Lv$decor · 상담료 +${decor * 10}%${decor >= 5 ? ' · 최고 단계예요' : ''}';
+
   bool build() {
     if (booths.length >= maxBooths) return false;
     if (!spend(buildCost)) return false;
