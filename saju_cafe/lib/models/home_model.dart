@@ -13,6 +13,9 @@ class HomeModel {
   /// 만들어 둔 카페 주인 캐릭터. 아직 없으면 null.
   final CharacterModel? owner;
 
+  /// 저장된 하루 최고 수입(냥). 기록이 없으면 0.
+  final int bestDayEarned;
+
   /// 만들어 둔 캐릭터 이름. 아직 없으면 null.
   String? get ownerName => owner?.name;
 
@@ -22,6 +25,7 @@ class HomeModel {
     this.startLabel = AppBrand.startLabel,
     this.savedDay,
     this.owner,
+    this.bestDayEarned = 0,
   });
 
   bool get hasCharacter => ownerName != null;
@@ -35,12 +39,16 @@ class HomeModel {
     return '처음 오셨군요! 카페 문을 열어 볼까요?';
   }
 
+  /// 최고 기록 한 줄. 기록이 없으면 null.
+  String? get bestHint => bestDayEarned > 0 ? '하루 최고 수입 $bestDayEarned냥' : null;
+
   HomeModel copyWith({
     String? title,
     String? subtitle,
     String? startLabel,
     int? savedDay,
     CharacterModel? owner,
+    int? bestDayEarned,
   }) {
     return HomeModel(
       title: title ?? this.title,
@@ -48,6 +56,7 @@ class HomeModel {
       startLabel: startLabel ?? this.startLabel,
       savedDay: savedDay ?? this.savedDay,
       owner: owner ?? this.owner,
+      bestDayEarned: bestDayEarned ?? this.bestDayEarned,
     );
   }
 }

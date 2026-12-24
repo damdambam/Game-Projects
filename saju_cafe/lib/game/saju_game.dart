@@ -199,6 +199,14 @@ class SajuGame extends FlameGame {
   }
 
   /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
+  /// 딱 맞는 상담을 받은 손님이 나가며 하는 인사(손님 종류마다 다름).
+  static String thanksFor(CustomerType type) => switch (type) {
+        CustomerType.regular => '감사합니다!',
+        CustomerType.student => '고마워요!',
+        CustomerType.worker => '덕분에 힘나요',
+        CustomerType.grandma => '고맙구먼',
+      };
+
   static String worryTip(Worry w) => '${w.label} 고민';
 
   /// 상담 중인 부스를 눌렀을 때 알림. 상담 1번은 5초를 부스 속도로 나눈 만큼 걸린다.
@@ -260,6 +268,10 @@ class SajuGame extends FlameGame {
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
     if (match && state.matchStreak >= 2) {
       world.add(FloatText('${state.matchStreak}연속!', c.position + Vector2(-2, -20), color: const Color(0xFFE88AA8)));
+    }
+    if (match) {
+      final y = state.matchStreak >= 2 ? -30.0 : -20.0;
+      world.add(FloatText(thanksFor(c.type), c.position + Vector2(-6, y), color: const Color(0xFFA8E6A1)));
     }
     world.add(CoinBurst(c.position + Vector2(8, 4), count: (pay / 8).round().clamp(3, 9), seed: _rng.nextInt(1 << 30)));
     boothComps[boothIndex].client = null;

@@ -375,7 +375,9 @@ class DaySummary extends StatelessWidget {
             StarRow(stars: state.lastStars),
             const SizedBox(height: 4),
             Text(
-              state.lastStars == 0 ? '목표 ${state.dayGoal}냥에 못 미쳤어요' : '목표 달성! 보너스 +${state.lastBonus}냥',
+              state.goalMessage,
+              key: const Key('summary-goal'),
+              textAlign: TextAlign.center,
               style: TextStyle(color: state.lastStars == 0 ? kRed : kGold, fontSize: 14),
             ),
             const SizedBox(height: 10),
@@ -670,8 +672,11 @@ class _CoinStatState extends State<CoinStat> {
 /// 잠깐 쉬기 창. '쉬기' 버튼을 누르거나 앱이 뒤로 가면(아이폰에서 다른 앱으로 전환·잠금) 뜬다.
 /// 쉬는 동안 손님 참을성·영업 시간이 멈춘다.
 class PausePanel extends StatelessWidget {
-  const PausePanel({super.key, required this.onResume});
+  const PausePanel({super.key, required this.onResume, this.summary});
   final VoidCallback onResume;
+
+  /// 오늘 영업 상황(CafeState.pauseSummary). 없으면 줄을 숨긴다.
+  final String? summary;
 
   @override
   Widget build(BuildContext context) {
@@ -696,6 +701,15 @@ class PausePanel extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: kInk, fontSize: 13, height: 1.5),
               ),
+              if (summary != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  summary!,
+                  key: const Key('pause-summary'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: kGold, fontSize: 13, height: 1.5),
+                ),
+              ],
               const SizedBox(height: 16),
               PixelButton(key: const Key('pause-resume'), label: '계속하기', onTap: onResume, big: true),
             ],

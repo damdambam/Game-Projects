@@ -244,7 +244,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       _resumeIfFree();
                     },
                   ),
-                if (pauseOpen) PausePanel(onResume: _resume),
+                if (pauseOpen) PausePanel(onResume: _resume, summary: state.pauseSummary),
               ],
             ),
           ),

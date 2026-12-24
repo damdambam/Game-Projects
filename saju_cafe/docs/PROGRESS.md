@@ -75,6 +75,11 @@
 - 12/23 00:37 교대(다듬기): 결산 화면 '내일을 위한 한마디'(key summary-tip, CafeState.tipFor/dayTip; 우선순위 돌아간 손님≥3 > 화난 손님≥2 > 딱 맞는 상담<절반(손님≥4) > 별 3개, 없으면 숨김). 이모지는 웹 글꼴에 없어 안 씀. test/day_tip_test.dart 2개, 총 76개 통과. decisions.md 1줄.
 - 12/23 03:37 교대(다듬기): 손님을 골랐는데 역술가가 앉은 부스가 모두 상담 중이면 '빈 부스가 없어요 · 약 N초 뒤에 하나 비어요' 알림(SajuGame.allBusyHint, selectCustomer). test/all_busy_test.dart 2개, 총 78개 통과. decisions.md 1줄.
 
+- 12/24 03:37 교대(다듬기): 홈 화면 안내 아래 '★ 하루 최고 수입 N냥'(key home-best, 저장 'best' 읽음, 기록 없으면 숨김; HomeModel.bestDayEarned/bestHint, HomeService). test/home_page_test.dart +2, 총 86개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/24 18:37 교대(다듬기): 결산 화면에서 목표에 못 미치면 '목표 N냥까지 M냥 모자랐어요'(CafeState.goalMessage, key summary-goal; 달성하면 예전처럼 '목표 달성! 보너스 +N냥'). test/goal_message_test.dart 2개, 총 88개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+
+- 12/24 21:37 교대(다듬기): 쉬기 창에 오늘 영업 상황 두 줄('N일차 · 남은 시간 N초', '오늘 수입 N냥 · 목표까지 N냥'/'목표 달성!'; CafeState.pauseSummary, key pause-summary). test/pause_summary_test.dart 2개, 총 90개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -117,3 +122,4 @@
 - 12/23 18:37 교대(다듬기): 역술가 고용 시 'OO 님이 왔어요 · 잘하는 건 연애 고민' 알림(빈 부스 없으면 '쉬는 중(부스를 길게 눌러 바꿀 수 있어요)' 덧붙임; CafeState.hireMessage, panels.dart 고용 줄). 예전 '빈 부스가 없어요' 알림 대신. test/hire_toast_test.dart 2개, 총 80개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
 - 12/23 21:37 교대(다듬기): 훈련 시 'OO 님 연애 실력 Lv3'(만능 3단계면 '· 이제 어떤 고민이든 딱 맞아요', 5면 '· 최고 실력이에요'), 부스 업그레이드 시 'N번 부스 LvN · 상담 속도 ×1.25', 인테리어 시 '인테리어 LvN · 상담료 +N%' 알림(CafeState.trainMessage/boothUpgradeMessage/decorMessage, panels.dart). test/upgrade_toast_test.dart 2개, 총 82개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/24 00:37 교대(다듬기): 결산 화면 '오늘 수입'이 0냥에서 0.9초 동안 올라가 멈춤(ui/panels.dart CountUpText, key summary-earned; DaySummary line() 이 Widget 을 받도록). test/count_up_test.dart 2개, 총 84개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/25 00:37 교대(다듬기): 딱 맞는 상담을 받은 손님이 나갈 때 머리 위에 손님 종류별 인사('감사합니다!'/'고마워요!'/'덕분에 힘나요'/'고맙구먼', 연두색 FloatText; SajuGame.thanksFor). test/thanks_test.dart 2개, 총 92개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(flutter_bootstrap.js sha 동일).

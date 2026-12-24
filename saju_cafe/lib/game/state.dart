@@ -137,6 +137,23 @@ class CafeState extends ChangeNotifier {
   }
 
   /// 별 계산: 목표 달성 ★, 목표의 1.5배 ★★, 그리고 화난 손님 0명이면 ★ 하나 더.
+  /// 결산 화면 별 아래 한 줄. 목표에 못 미치면 몇 냥 모자랐는지 알려 준다.
+  String get goalMessage {
+    if (lastStars > 0) return '목표 달성! 보너스 +$lastBonus냥';
+    final short = shortBy(earnedToday, dayGoal);
+    return '목표 $dayGoal냥까지 $short냥 모자랐어요';
+  }
+
+  /// 쉬기 창에 보이는 오늘 영업 상황 두 줄: 날짜·남은 시간, 그리고 수입과 목표까지 남은 냥.
+  String get pauseSummary {
+    final left = max(0, (dayLength - dayTime).ceil());
+    final short = shortBy(earnedToday, dayGoal);
+    final goalLine = short == 0
+        ? '오늘 수입 $earnedToday냥 · 목표 달성!'
+        : '오늘 수입 $earnedToday냥 · 목표까지 $short냥';
+    return '$day일차 · 남은 시간 $left초\n$goalLine';
+  }
+
   static int starsFor({required int earned, required int goal, required int angry}) {
     if (earned < goal) return 0;
     var s = 1;

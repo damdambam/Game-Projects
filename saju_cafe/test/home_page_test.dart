@@ -44,4 +44,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('4일차 카페가 기다리고 있어요'), findsOneWidget);
   });
+
+  testWidgets('하루 최고 기록이 있으면 홈 화면에 보인다', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'saju_cafe_save_v1': '{"coins":500,"rep":10,"day":3,"best":245,"decor":0,"tut":true,"tellers":[{"n":"담비","s":null,"k":[1,1,1,1]}],"booths":[{"l":1,"t":0},{"l":1,"t":null}]}',
+    });
+    await tester.pumpWidget(const SajuCafeApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('home-best')), findsOneWidget);
+    expect(find.text('★ 하루 최고 수입 245냥'), findsOneWidget);
+  });
+
+  testWidgets('최고 기록이 없으면 기록 줄을 숨긴다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const SajuCafeApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('home-best')), findsNothing);
+  });
 }

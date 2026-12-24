@@ -16,7 +16,8 @@ class HomeService {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final day = j['day'];
       final owner = CharacterModel.fromJson(j['owner']);
-      return HomeModel(savedDay: day is int ? day : null, owner: owner);
+      final best = j['best'];
+      return HomeModel(savedDay: day is int ? day : null, owner: owner, bestDayEarned: best is int && best > 0 ? best : 0);
     } catch (_) {
       // 저장본을 못 읽어도 홈 화면은 떠야 한다.
       return const HomeModel();
