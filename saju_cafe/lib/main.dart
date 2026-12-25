@@ -236,7 +236,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     },
                   ),
                 if (pickerBooth != null)
-                  TellerPicker(state: state, booth: pickerBooth!, busy: game.boothBusy, onClose: _closePicker),
+                  TellerPicker(state: state, booth: pickerBooth!, busy: game.boothBusy, onClose: _closePicker, onToast: _showToast),
                 if (helpOpen)
                   HelpPanel(
                     onClose: () {

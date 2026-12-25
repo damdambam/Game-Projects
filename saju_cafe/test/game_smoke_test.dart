@@ -70,5 +70,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('1번 부스에 앉힐 역술가'), findsNothing);
     expect(find.textContaining('도화 · 속도'), findsOneWidget);
+    // 자리를 바꾸면 알림이 뜬다(쉬던 도화가 1번에 앉고 담비는 쉼).
+    expect(find.text('도화 님이 1번 부스에 앉았어요 · 담비 님은 쉬어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 }

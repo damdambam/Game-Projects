@@ -207,6 +207,14 @@ class SajuGame extends FlameGame {
         CustomerType.grandma => '고맙구먼',
       };
 
+  /// 기다리다 화나서 나가는 손님의 한마디(손님 종류마다 다름).
+  static String grumbleFor(CustomerType type) => switch (type) {
+        CustomerType.regular => '너무 오래 걸려요',
+        CustomerType.student => '학원 늦겠어요!',
+        CustomerType.worker => '회의 가야 해요',
+        CustomerType.grandma => '에휴, 다음에 옴세',
+      };
+
   static String worryTip(Worry w) => '${w.label} 고민';
 
   /// 상담 중인 부스를 눌렀을 때 알림. 상담 1번은 5초를 부스 속도로 나눈 만큼 걸린다.
@@ -292,6 +300,7 @@ class SajuGame extends FlameGame {
     if (selected == c) selected = null;
     state.angry();
     world.add(FloatText('평판 -3', c.position + Vector2(-4, -10), color: const Color(0xFFE0475B)));
+    world.add(FloatText(grumbleFor(c.type), c.position + Vector2(-8, -20), color: const Color(0xFFF2A3A3)));
     c.leave(happy: false);
     owner.sigh();
   }

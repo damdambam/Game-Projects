@@ -120,7 +120,13 @@ class CafeState extends ChangeNotifier {
   final _rng = Random();
 
   /// 날이 갈수록 손님이 조금 더 자주 오고, 덜 참는다.
-  double get spawnInterval => max(2.0, 7.0 - rep * 0.04 - (day - 1) * 0.15);
+  double get spawnInterval => spawnIntervalFor(rep, day);
+
+  /// 평판 [r], [d]일차일 때 손님이 오는 간격(초). 결산 화면이 '내일 손님 간격'을 미리 보여줄 때도 쓴다.
+  static double spawnIntervalFor(int r, int d) => max(2.0, 7.0 - r * 0.04 - (d - 1) * 0.15);
+
+  /// 결산 화면 평판 줄 아래 안내: 평판과 날짜로 정해지는 내일 손님 간격.
+  String get repHint => '평판이 오를수록 손님이 자주 와요 · 내일은 약 ${spawnIntervalFor(rep, day + 1).toStringAsFixed(1)}초마다';
   double get patience => max(14.0, 22.0 - (day - 1) * 0.5);
 
   /// 하루 목표 수입: 1일차 100냥, 처음엔 천천히(+57냥) 늘다가 날이 갈수록 조금씩 더 많이 는다.
@@ -286,6 +292,14 @@ class CafeState extends ChangeNotifier {
   /// 인테리어를 산 뒤 알리는 말.
   String get decorMessage => '인테리어 Lv$decor · 상담료 +${decor * 10}%${decor >= 5 ? ' · 최고 단계예요' : ''}';
 
+  /// 방금 지은 마지막 부스를 알리는 말. 앉은 역술가가 있으면 이름을, 없으면 고용하라고 덧붙인다.
+  String get buildMessage {
+    final i = booths.length - 1;
+    final t = booths[i].tellerIndex;
+    final head = '${i + 1}번 부스를 지었어요';
+    return t == null ? '$head · 역술가를 고용하면 앉아요' : '$head · ${tellers[t].name} 님이 앉았어요';
+  }
+
   bool build() {
     if (booths.length >= maxBooths) return false;
     if (!spend(buildCost)) return false;
@@ -302,6 +316,22 @@ class CafeState extends ChangeNotifier {
       if (!seated.contains(i)) return i;
     }
     return null;
+  }
+
+  /// 자리 바꾸기 알림 문구. seatTeller 를 부르기 전에 계산한다.
+  /// 다른 부스의 역술가와 바꾸면 두 사람 이름을, 쉬던 역술가를 앉히면 쉬러 가는 사람까지 알려 준다.
+  String seatMessage(int boothIndex, int tellerIndex) {
+    final t = tellers[tellerIndex];
+    final curIndex = booths[boothIndex].tellerIndex;
+    final from = boothOf(tellerIndex);
+    final cur = curIndex == null ? null : tellers[curIndex];
+    final where = '${boothIndex + 1}번 부스';
+    if (from != null && cur != null) {
+      return '${t.name} 님과 ${cur.name} 님이 자리를 바꿨어요 · ${t.name} 님은 이제 $where';
+    }
+    if (from != null) return '${t.name} 님이 $where로 옮겼어요 · ${from + 1}번 부스는 비었어요';
+    if (cur != null) return '${t.name} 님이 $where에 앉았어요 · ${cur.name} 님은 쉬어요';
+    return '${t.name} 님이 $where에 앉았어요 · 잘하는 건 ${t.specialty?.label ?? '모든 고민'}';
   }
 
   /// 부스 [boothIndex] 에 역술가 [tellerIndex] 를 앉힌다.

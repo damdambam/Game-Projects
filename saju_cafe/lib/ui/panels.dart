@@ -235,7 +235,11 @@ class ShopPanel extends StatelessWidget {
             '부스 짓기 (${state.booths.length}/${CafeState.maxBooths})',
             '상담 부스를 하나 더 놓습니다. 쉬는 역술가가 있으면 바로 앉아요.',
             state.booths.length >= CafeState.maxBooths ? null : state.buildCost,
-            () => state.build(),
+            () {
+              final ok = state.build();
+              if (ok) onToast(state.buildMessage);
+              return ok;
+            },
           ),
           _row(
             '인테리어 Lv${state.decor}',
@@ -395,6 +399,7 @@ class DaySummary extends StatelessWidget {
             else if (state.bestDayEarned > 0)
               Text('최고 기록 ${state.bestDayEarned}냥', key: const Key('summary-best'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             line('평판', val('${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed)),
+            Text(state.repHint, key: const Key('summary-rep'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             if (state.dayTip != null) ...[
               const SizedBox(height: 12),
               Container(
@@ -545,8 +550,9 @@ class _StarRowState extends State<StarRow> with SingleTickerProviderStateMixin {
 
 /// 부스에 앉힐 역술가 고르기. 다른 부스에 있던 역술가를 고르면 두 부스가 서로 바꾼다.
 class TellerPicker extends StatelessWidget {
-  const TellerPicker({super.key, required this.state, required this.booth, required this.busy, required this.onClose});
+  const TellerPicker({super.key, required this.state, required this.booth, required this.busy, required this.onClose, this.onToast});
   final CafeState state;
+  final void Function(String msg)? onToast;
   final int booth;
   final bool Function(int booth) busy;
   final VoidCallback onClose;
@@ -606,8 +612,10 @@ class TellerPicker extends StatelessWidget {
             label: here ? '여기 있음' : (locked ? '상담 중' : (at == null ? '앉히기' : '바꾸기')),
             enabled: !here && !locked,
             onTap: () {
+              final msg = state.seatMessage(booth, i);
               state.seatTeller(booth, i);
               onClose();
+              onToast?.call(msg);
             },
           ),
         ],
