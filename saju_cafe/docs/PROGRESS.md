@@ -60,6 +60,30 @@
 
 - 12/18 03:37 교대(다듬기): 카페 주인 도트를 Picture 로 한 번 그려 두고 재사용(OwnerComponent, 캐릭터 바뀌면 다시 그림), 손님이 딱 맞는 상담을 받으면 주인이 '♪'와 0.6초 폴짝(SajuGame.owner.cheer()), 이름 글자 수를 보이는 글자(characters) 단위로 검사. 테스트 35개 통과. decisions.md 3줄.
 
+- 12/19 03:37 교대(다듬기): 캐릭터 꾸미기(홈에서 들어갈 때만) 제목 줄 오른쪽 '닫기' 단추(key char-close, CharacterCreatePage.onCancel) — 저장 없이 홈으로. 처음 만들 때는 없음. 테스트 +2, 총 44개 통과. decisions.md 1줄. main.dart.js·src-bundle.json patch 게시.
+
+- 12/19 21:37 교대(다듬기): 상점에서 지금 살 수 있는 게 있으면 아래 막대 '상점' 단추 오른쪽 위 빨간 '!'(ShopButton, key shop-button/shop-badge; CafeState.cheapestAffordable/canBuySomething, 최대 항목 제외). test/shop_badge_test.dart 3개, 총 50개 통과. decisions.md 1줄.
+
+- 12/20 21:37 교대(다듬기): 영업 중 오늘 목표 처음 넘으면 토스트 '오늘 목표 달성! ★ N냥이면 별 하나 더', 1.5배 처음 넘으면 '별 하나 더! ★★ 화난 손님 없이 끝내면 별 3개' + 주인 cheer. CafeState.earn 이 int(0/1/2) 반환. test/goal_milestone_test.dart 2개, 총 58개 통과. decisions.md 1줄.
+
+- 12/21 21:37 교대(다듬기): 딱 맞는 상담 연속 — CafeState.matchStreak/bestStreak(안 맞는 상담·화난 손님이면 끊김, nextDay·새 게임 때 0, 저장 안 함), 2연속부터 손님 위 분홍 'N연속!' FloatText, 결산 '최고 N번 연속으로 딱 맞았어요'(key summary-streak, 2 미만이면 숨김). test/streak_test.dart 2개, 총 66개 통과. decisions.md 1줄.
+- 12/22 00:37 교대(다듬기): 손님을 고르면 그 고민에 딱 맞는 역술가의 빈 부스에 분홍 테두리 깜빡임+도트 ♥(BoothComponent.highlightFor → BoothHighlight none/free/match, 나머지 빈 부스는 예전 노란 테두리), 도움말 한 줄 보충. test/booth_hint_test.dart 2개, 총 68개 통과. decisions.md 1줄.
+- 12/22 03:37 교대(다듬기): 손님을 누르면 머리 위에 '연애 고민'처럼 고민 이름이 하늘색 글자로 잠깐 떠오름(SajuGame.worryTip, selectCustomer 에서 FloatText; 선택 풀 때는 안 뜸). test/worry_tip_test.dart 2개, 총 70개 통과. decisions.md 1줄.
+
+- 12/22 18:37 교대(다듬기): 상담 중인 부스를 누르면 '상담 중이에요 · 약 N초 뒤에 비어요'(걸어가는 중이면 '손님이 이 부스로 가는 중이에요') 알림(SajuGame.busyBoothHint; 예전엔 반응 없음). test/busy_booth_test.dart 2개, 총 72개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/22 21:37 교대(다듬기): 상점 제목 아래 '가진 돈 N냥'(_Sheet.subtitle, key sheet-subtitle), 못 사는 줄 구매 단추 아래 빨간 'N냥 더'(key shop-short, CafeState.shortBy). 줄이 길어져 스모크 테스트는 '자리' 단추 ensureVisible 후 탭. test/shop_short_test.dart 2개, 총 74개 통과. decisions.md 1줄.
+- 12/23 00:37 교대(다듬기): 결산 화면 '내일을 위한 한마디'(key summary-tip, CafeState.tipFor/dayTip; 우선순위 돌아간 손님≥3 > 화난 손님≥2 > 딱 맞는 상담<절반(손님≥4) > 별 3개, 없으면 숨김). 이모지는 웹 글꼴에 없어 안 씀. test/day_tip_test.dart 2개, 총 76개 통과. decisions.md 1줄.
+- 12/23 03:37 교대(다듬기): 손님을 골랐는데 역술가가 앉은 부스가 모두 상담 중이면 '빈 부스가 없어요 · 약 N초 뒤에 하나 비어요' 알림(SajuGame.allBusyHint, selectCustomer). test/all_busy_test.dart 2개, 총 78개 통과. decisions.md 1줄.
+
+- 12/24 03:37 교대(다듬기): 홈 화면 안내 아래 '★ 하루 최고 수입 N냥'(key home-best, 저장 'best' 읽음, 기록 없으면 숨김; HomeModel.bestDayEarned/bestHint, HomeService). test/home_page_test.dart +2, 총 86개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/24 18:37 교대(다듬기): 결산 화면에서 목표에 못 미치면 '목표 N냥까지 M냥 모자랐어요'(CafeState.goalMessage, key summary-goal; 달성하면 예전처럼 '목표 달성! 보너스 +N냥'). test/goal_message_test.dart 2개, 총 88개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+
+- 12/24 21:37 교대(다듬기): 쉬기 창에 오늘 영업 상황 두 줄('N일차 · 남은 시간 N초', '오늘 수입 N냥 · 목표까지 N냥'/'목표 달성!'; CafeState.pauseSummary, key pause-summary). test/pause_summary_test.dart 2개, 총 90개 통과. decisions.md 1줄. Flutter 3.50.4.
+
+- 12/26 21:37 교대(다듬기): 역술가 고르기 창 각 줄에 '오늘 손님 N명'(CafeState.servedTodayLabel, key picker-served-N, 0명이면 숨김, 저장 안 함). test/picker_served_test.dart 2개, 총 107개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일).
+
+- 12/27 00:37 교대(다듬기): 손님 참을성 막대 세 색(60% 이상 초록, 35~60% 노랑, 35% 아래 빨강; CustomerComponent.patienceLevel, _patMid), 도움말 막대 줄 보충. test/patience_bar_test.dart 2개, 총 109개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -82,3 +106,30 @@
 ## 문제/메모
 - /mnt/project-files 없음 → 위 이어받는 법으로 대체.
 - 로컬 헤드리스 브라우저 설치 실패(playwright 다운로드 막힘) → 브라우저 확인은 사용자의 아이폰에 의존.
+
+- 12/18 18:37 교대(다듬기): 아래 막대 '쉬기' 버튼(key pause-button) + PausePanel('잠깐 쉬는 중', '계속하기' key pause-resume), 앱이 뒤로 가면(AppLifecycleState != resumed) 자동 쉬기(다른 창 열려 있거나 하루 끝이면 생략), 창 닫을 때 _resumeIfFree 로 통일, 도움말 한 줄. test/pause_test.dart 4개, 총 39개 통과. decisions.md 3줄.
+
+- 12/18 21:37 교대(다듬기): 홈 화면에 캐릭터가 있으면 수정 구슬 옆에 주인 캐릭터(CharacterView scale 4, key home-owner)가 들썩이며 서 있음. HomeModel 이 이름 대신 CharacterModel owner 를 갖고 ownerName 은 getter. 꾸미기 끝나면 홈이 다시 읽어 그림도 바뀜. 테스트 40개 통과. decisions.md 1줄.
+
+- 12/19 00:37 교대(다듬기): 캐릭터 만들기 미리보기 아래 '무작위' 단추(key char-random, 키보드 뜨면 숨김) — 성별·이름은 두고 9개 부위를 무작위로, 이전과 같은 모습이면 한 부위를 바꿔 누를 때마다 달라짐(CharacterController.randomize([Random])). 테스트 +2, 총 42개 통과. decisions.md 1줄.
+
+- 12/19 03:37 교대(다듬기): 캐릭터 꾸미기(홈에서 들어갈 때만) '닫기' 단추(key char-close) — 저장 없이 홈으로. 테스트 44개 통과.
+
+- 12/19 18:37 교대(다듬기): 하루 최고 수입 기록 — CafeState.bestDayEarned(저장 'best'), lastWasRecord(closeDay 에서, 첫 기록은 새 기록 아님). 결산 화면 오늘 수입 아래 '새 기록!'(key summary-record) 또는 '최고 기록 N냥'(key summary-best). test/record_test.dart 3개, 총 47개 통과. decisions.md 1줄.
+
+- 12/20 00:37 교대(다듬기): 참을성 35% 아래(곧 화낼) 손님이 0.8초마다 0.3초씩 좌우로 1칸 떨기(CustomerComponent.isUrgent/shakeAt, 걱정 아이콘도 함께, 참을성 막대는 고정). test/urgent_test.dart 2개, 총 52개 통과. decisions.md 1줄.
+- 12/20 03:37 교대(다듬기): 결산 화면 '상담한 손님' 아래 '그중 딱 맞는 상담 N명 ♥'(key summary-matched, 손님 0명이면 숨김). CafeState.matchedToday(earn(match) 때 +1, nextDay/새 게임 때 0, 저장 안 함). test/matched_test.dart 2개, 총 54개 통과. decisions.md 1줄.
+- 12/20 18:37 교대(다듬기): 화난 손님이 나가면 주인이 0.9초 한숨(OwnerComponent.sigh()/sighing, 1칸 내려앉고 '…', cheer 중이면 무시, cheer 가 sigh 끊음; customerAngry 에서 호출). test/effects_test.dart +2, 총 56개 통과. decisions.md 1줄.
+- 12/21 00:37 교대(다듬기): 하루 남은 시간 10초 아래로 처음 내려가면 토스트 '10초 남았어요! 기다리는 손님부터 받아요'(CafeState.tick 이 bool 반환, lastCallSeconds=10), 위 남은 시간 칸이 마지막 10초 동안 0.5초마다 빨간 바탕으로 깜빡임(key time-left). test/last_call_test.dart 2개, 총 60개 통과. decisions.md 1줄.
+- 12/21 03:37 교대(다듬기): 대기석 5칸이 꽉 차서 손님이 못 들어오면 문 앞에 '자리가 없네…'(연보라) 떠오르고 CafeState.missed()/missedToday(+1, nextDay·새 게임 때 0, 저장 안 함). 결산 '화나서 간 손님' 위에 '자리가 없어 돌아간 손님 N명'(key summary-missed, 0명이면 숨김). test/missed_test.dart 2개, 총 62개 통과. decisions.md 1줄.
+- 12/21 18:37 교대(다듬기): 새 날 시작 토스트 'N일차 시작! 오늘 목표 N냥'(CafeState.dayStartMessage; 2일차 '· 학생과 직장인 손님이 와요', 3일차 '· 할머니 손님도 와요(걸음이 느려요)'; startNextDay 의 예전 2·3일차 토스트를 대신함), 토스트 표시 시간 CafeState.toastMillis(20자 넘으면 글자당 +60ms, 1.8~3.5초). test/day_start_test.dart 2개. decisions.md 1줄.
+- 12/23 18:37 교대(다듬기): 역술가 고용 시 'OO 님이 왔어요 · 잘하는 건 연애 고민' 알림(빈 부스 없으면 '쉬는 중(부스를 길게 눌러 바꿀 수 있어요)' 덧붙임; CafeState.hireMessage, panels.dart 고용 줄). 예전 '빈 부스가 없어요' 알림 대신. test/hire_toast_test.dart 2개, 총 80개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+- 12/23 21:37 교대(다듬기): 훈련 시 'OO 님 연애 실력 Lv3'(만능 3단계면 '· 이제 어떤 고민이든 딱 맞아요', 5면 '· 최고 실력이에요'), 부스 업그레이드 시 'N번 부스 LvN · 상담 속도 ×1.25', 인테리어 시 '인테리어 LvN · 상담료 +N%' 알림(CafeState.trainMessage/boothUpgradeMessage/decorMessage, panels.dart). test/upgrade_toast_test.dart 2개, 총 82개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/24 00:37 교대(다듬기): 결산 화면 '오늘 수입'이 0냥에서 0.9초 동안 올라가 멈춤(ui/panels.dart CountUpText, key summary-earned; DaySummary line() 이 Widget 을 받도록). test/count_up_test.dart 2개, 총 84개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/25 00:37 교대(다듬기): 딱 맞는 상담을 받은 손님이 나갈 때 머리 위에 손님 종류별 인사('감사합니다!'/'고마워요!'/'덕분에 힘나요'/'고맙구먼', 연두색 FloatText; SajuGame.thanksFor). test/thanks_test.dart 2개, 총 92개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(flutter_bootstrap.js sha 동일).
+- 12/25 03:37 교대(다듬기): 결산 화면 평판 줄 아래 '평판이 오를수록 손님이 자주 와요 · 내일은 약 N초마다'(CafeState.repHint/spawnIntervalFor, key summary-rep). test/rep_hint_test.dart 2개, 총 94개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch 게시.
+- 12/25 18:37 교대(다듬기): 상점에서 부스를 지으면 'N번 부스를 지었어요 · OO 님이 앉았어요'(쉬는 역술가 없으면 '· 역술가를 고용하면 앉아요') 알림(CafeState.buildMessage, panels.dart). test/build_toast_test.dart 2개, 총 96개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/25 21:37 교대(다듬기): 역술가 고르기 창에서 앉히기/바꾸기 하면 누가 어느 부스로 갔는지 알림(CafeState.seatMessage, TellerPicker.onToast; 서로 바꿈/쉬던 역술가 앉힘/빈 부스로 옮김/빈 부스에 앉힘). test/seat_toast_test.dart 3개 + game_smoke_test 알림 확인, 총 99개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/26 00:37 교대(다듬기): 화나서 나가는 손님 머리 위에 손님 종류별 한마디('너무 오래 걸려요'/'학원 늦겠어요!'/'회의 가야 해요'/'에휴, 다음에 옴세', 연분홍 FloatText, '평판 -3' 위; SajuGame.grumbleFor). test/grumble_test.dart 2개, 총 101개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/26 03:37 교대(다듬기): 결산 화면에 '오늘의 역술가: OO 님 · 손님 N명'(가장 많이 받은 역술가, 두 명 이상이 받은 날만, 같으면 먼저 고용한 쪽; CafeState.servedByTeller/topTellerFor, earn(tellerIndex:), key summary-top-teller, 저장 안 함). test/top_teller_test.dart 2개, 총 103개 통과. decisions.md 1줄.
+- 12/26 18:37 교대(다듬기): 누적 상담 손님 수 CafeState.totalServed(earn 때 +1, 저장 'total', reset 때 0), 홈 화면 최고 기록 아래 '지금까지 손님 N명이 다녀갔어요'(key home-total, HomeModel.totalServed/totalHint, HomeService; 0이면 숨김). test/total_served_test.dart 2개, 총 105개 통과. decisions.md 1줄. Flutter 3.50.4.

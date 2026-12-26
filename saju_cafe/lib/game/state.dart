@@ -101,6 +101,9 @@ class CafeState extends ChangeNotifier {
 
   // 오늘 기록
   int servedToday = 0;
+  int matchedToday = 0; // 전문 분야가 딱 맞은 상담 수
+  int missedToday = 0; // 대기석이 꽉 차서 그냥 돌아간 손님 수(저장 안 함)
+  Map<int, int> servedByTeller = {}; // 오늘 역술가(번호)별 상담 손님 수(저장 안 함)
   int earnedToday = 0;
   int angryToday = 0;
   int repAtDayStart = 0;
@@ -108,12 +111,26 @@ class CafeState extends ChangeNotifier {
   // 마지막 결산 결과 (closeDay 가 채운다)
   int lastStars = 0;
   int lastBonus = 0;
-  int bestStreak = 0;
+  int bestStreak = 0; // 오늘 딱 맞는 상담 최고 연속 횟수(저장 안 함)
+  int matchStreak = 0; // 지금 이어지는 딱 맞는 상담 연속 횟수(저장 안 함)
+
+  /// 지금까지 가장 많이 번 하루 수입(보너스 제외)과, 방금 결산에서 그 기록을 넘었는지.
+  int bestDayEarned = 0;
+  bool lastWasRecord = false;
+
+  /// 지금까지 상담한 손님 수(모든 날 합계, 저장 'total').
+  int totalServed = 0;
 
   final _rng = Random();
 
   /// 날이 갈수록 손님이 조금 더 자주 오고, 덜 참는다.
-  double get spawnInterval => max(2.0, 7.0 - rep * 0.04 - (day - 1) * 0.15);
+  double get spawnInterval => spawnIntervalFor(rep, day);
+
+  /// 평판 [r], [d]일차일 때 손님이 오는 간격(초). 결산 화면이 '내일 손님 간격'을 미리 보여줄 때도 쓴다.
+  static double spawnIntervalFor(int r, int d) => max(2.0, 7.0 - r * 0.04 - (d - 1) * 0.15);
+
+  /// 결산 화면 평판 줄 아래 안내: 평판과 날짜로 정해지는 내일 손님 간격.
+  String get repHint => '평판이 오를수록 손님이 자주 와요 · 내일은 약 ${spawnIntervalFor(rep, day + 1).toStringAsFixed(1)}초마다';
   double get patience => max(14.0, 22.0 - (day - 1) * 0.5);
 
   /// 하루 목표 수입: 1일차 100냥, 처음엔 천천히(+57냥) 늘다가 날이 갈수록 조금씩 더 많이 는다.
@@ -121,12 +138,32 @@ class CafeState extends ChangeNotifier {
   int get dayGoal => goalForDay(day);
 
   /// [d]일차 목표. 결산 화면이 '내일 목표'를 미리 보여줄 때도 쓴다.
+  /// 값까지 모자란 돈(0 이상). 상점 'N냥 더' 표시에 쓴다.
+  static int shortBy(int coins, int cost) => cost > coins ? cost - coins : 0;
+
   static int goalForDay(int d) {
     final n = d - 1;
     return 100 + 55 * n + 2 * n * n;
   }
 
   /// 별 계산: 목표 달성 ★, 목표의 1.5배 ★★, 그리고 화난 손님 0명이면 ★ 하나 더.
+  /// 결산 화면 별 아래 한 줄. 목표에 못 미치면 몇 냥 모자랐는지 알려 준다.
+  String get goalMessage {
+    if (lastStars > 0) return '목표 달성! 보너스 +$lastBonus냥';
+    final short = shortBy(earnedToday, dayGoal);
+    return '목표 $dayGoal냥까지 $short냥 모자랐어요';
+  }
+
+  /// 쉬기 창에 보이는 오늘 영업 상황 두 줄: 날짜·남은 시간, 그리고 수입과 목표까지 남은 냥.
+  String get pauseSummary {
+    final left = max(0, (dayLength - dayTime).ceil());
+    final short = shortBy(earnedToday, dayGoal);
+    final goalLine = short == 0
+        ? '오늘 수입 $earnedToday냥 · 목표 달성!'
+        : '오늘 수입 $earnedToday냥 · 목표까지 $short냥';
+    return '$day일차 · 남은 시간 $left초\n$goalLine';
+  }
+
   static int starsFor({required int earned, required int goal, required int angry}) {
     if (earned < goal) return 0;
     var s = 1;
@@ -143,6 +180,23 @@ class CafeState extends ChangeNotifier {
   int get buildCost => 150 * booths.length;
   int boothUpgradeCost(Booth b) => 60 * b.level;
   int trainCost(Teller t) => 50 * t.trainLevel;
+
+  /// 상점에서 지금 살 수 있는 것 중 가장 싼 값 (살 수 있는 게 하나도 없으면 null).
+  int? get cheapestAffordable {
+    final costs = <int>[
+      hireCost,
+      if (booths.length < maxBooths) buildCost,
+      if (decor < 5) decorCost,
+      for (final b in booths)
+        if (b.level < 5) boothUpgradeCost(b),
+      for (final t in tellers)
+        if (t.canTrain) trainCost(t),
+    ].where((c) => c <= coins);
+    return costs.isEmpty ? null : costs.reduce(min);
+  }
+
+  /// 상점 단추에 '살 수 있어요' 표시를 띄울지.
+  bool get canBuySomething => cheapestAffordable != null;
   int get decorCost => 100 * (decor + 1);
 
   int payFor(Teller t, Worry w, [CustomerType type = CustomerType.regular]) =>
@@ -165,17 +219,40 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
-  void earn(int amount, {required bool match}) {
+  /// 돈을 번다. 이번에 오늘 목표를 처음 넘으면 1, 목표 1.5배(별 하나 더)를 처음 넘으면 2, 아니면 0.
+  int earn(int amount, {required bool match, int? tellerIndex}) {
+    final before = earnedToday;
+    final goal = dayGoal;
+    final more = (goal * 1.5).round();
     coins += amount;
     earnedToday += amount;
     servedToday += 1;
+    totalServed += 1;
+    if (tellerIndex != null) servedByTeller[tellerIndex] = (servedByTeller[tellerIndex] ?? 0) + 1;
+    if (match) {
+      matchedToday += 1;
+      matchStreak += 1;
+      if (matchStreak > bestStreak) bestStreak = matchStreak;
+    } else {
+      matchStreak = 0;
+    }
     rep += match ? 2 : 1;
+    notifyListeners();
+    if (before < more && earnedToday >= more) return 2;
+    if (before < goal && earnedToday >= goal) return 1;
+    return 0;
+  }
+
+  /// 대기석이 꽉 차서 손님이 돌아갔다.
+  void missed() {
+    missedToday += 1;
     notifyListeners();
   }
 
   void angry() {
     rep = max(0, rep - 3);
     angryToday += 1;
+    matchStreak = 0;
     notifyListeners();
   }
 
@@ -195,6 +272,40 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
+  /// 방금 고용한 역술가 [t] 를 알리는 말. 앉은 부스가 없으면 자리 바꾸는 법을 덧붙인다.
+  static String hireMessage(Teller t, {required bool seated}) {
+    final spec = t.specialty == null ? '모든 고민' : '${t.specialty!.label} 고민';
+    final head = '${t.name} 님이 왔어요 · 잘하는 건 $spec';
+    return seated ? head : '$head · 빈 부스가 없어 쉬는 중(부스를 길게 눌러 바꿀 수 있어요)';
+  }
+
+  /// 훈련을 마친 역술가 [t] 를 알리는 말. 실력이 3이 되면 '딱 맞는 상담'이 됨을, 5면 최고임을 덧붙인다.
+  static String trainMessage(Teller t) {
+    final what = t.specialty == null ? '모든 고민' : t.specialty!.label;
+    final lv = t.trainLevel;
+    final head = '${t.name} 님 $what 실력 Lv$lv';
+    if (lv >= 5) return '$head · 최고 실력이에요';
+    if (t.specialty == null && lv == 3) return '$head · 이제 어떤 고민이든 딱 맞아요';
+    return head;
+  }
+
+  /// 업그레이드한 [i] 번(0부터) 부스를 알리는 말.
+  static String boothUpgradeMessage(int i, Booth b) {
+    final head = '${i + 1}번 부스 Lv${b.level} · 상담 속도 ×${b.speed.toStringAsFixed(2)}';
+    return b.level >= 5 ? '$head · 최고 단계예요' : head;
+  }
+
+  /// 인테리어를 산 뒤 알리는 말.
+  String get decorMessage => '인테리어 Lv$decor · 상담료 +${decor * 10}%${decor >= 5 ? ' · 최고 단계예요' : ''}';
+
+  /// 방금 지은 마지막 부스를 알리는 말. 앉은 역술가가 있으면 이름을, 없으면 고용하라고 덧붙인다.
+  String get buildMessage {
+    final i = booths.length - 1;
+    final t = booths[i].tellerIndex;
+    final head = '${i + 1}번 부스를 지었어요';
+    return t == null ? '$head · 역술가를 고용하면 앉아요' : '$head · ${tellers[t].name} 님이 앉았어요';
+  }
+
   bool build() {
     if (booths.length >= maxBooths) return false;
     if (!spend(buildCost)) return false;
@@ -211,6 +322,22 @@ class CafeState extends ChangeNotifier {
       if (!seated.contains(i)) return i;
     }
     return null;
+  }
+
+  /// 자리 바꾸기 알림 문구. seatTeller 를 부르기 전에 계산한다.
+  /// 다른 부스의 역술가와 바꾸면 두 사람 이름을, 쉬던 역술가를 앉히면 쉬러 가는 사람까지 알려 준다.
+  String seatMessage(int boothIndex, int tellerIndex) {
+    final t = tellers[tellerIndex];
+    final curIndex = booths[boothIndex].tellerIndex;
+    final from = boothOf(tellerIndex);
+    final cur = curIndex == null ? null : tellers[curIndex];
+    final where = '${boothIndex + 1}번 부스';
+    if (from != null && cur != null) {
+      return '${t.name} 님과 ${cur.name} 님이 자리를 바꿨어요 · ${t.name} 님은 이제 $where';
+    }
+    if (from != null) return '${t.name} 님이 $where로 옮겼어요 · ${from + 1}번 부스는 비었어요';
+    if (cur != null) return '${t.name} 님이 $where에 앉았어요 · ${cur.name} 님은 쉬어요';
+    return '${t.name} 님이 $where에 앉았어요 · 잘하는 건 ${t.specialty?.label ?? '모든 고민'}';
   }
 
   /// 부스 [boothIndex] 에 역술가 [tellerIndex] 를 앉힌다.
@@ -264,8 +391,15 @@ class CafeState extends ChangeNotifier {
     return true;
   }
 
-  void tick(double dt) {
+  /// 하루가 끝나기 전 '곧 끝나요' 알림을 띄우는 남은 시간(초).
+  static const lastCallSeconds = 10.0;
+
+  /// 시간을 흘린다. 남은 시간이 [lastCallSeconds] 아래로 처음 내려간 순간에만 true.
+  bool tick(double dt) {
+    final before = dayLength - dayTime;
     dayTime += dt;
+    final after = dayLength - dayTime;
+    return before > lastCallSeconds && after <= lastCallSeconds && after > 0;
   }
 
   bool get dayOver => dayTime >= dayLength;
@@ -276,6 +410,9 @@ class CafeState extends ChangeNotifier {
     lastBonus = bonusFor(lastStars, dayGoal);
     coins += lastBonus;
     if (lastStars > 0) rep += lastStars;
+    // 첫 기록(0냥)은 '새 기록'으로 치지 않는다: 1일차에 늘 뜨면 의미가 없다.
+    lastWasRecord = bestDayEarned > 0 && earnedToday > bestDayEarned;
+    if (earnedToday > bestDayEarned) bestDayEarned = earnedToday;
     notifyListeners();
     save();
   }
@@ -290,12 +427,69 @@ class CafeState extends ChangeNotifier {
     day += 1;
     dayTime = 0;
     servedToday = 0;
+    matchedToday = 0;
+    matchStreak = 0;
+    bestStreak = 0;
+    missedToday = 0;
+    servedByTeller = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = rep;
     notifyListeners();
     save();
   }
+
+  /// 결산 화면의 '오늘의 역술가'. 두 명 이상이 손님을 받은 날, 가장 많이 받은 역술가(같으면 먼저 고용한 쪽).
+  static String? topTellerFor(List<Teller> tellers, Map<int, int> served) {
+    final active = served.entries.where((e) => e.value > 0 && e.key >= 0 && e.key < tellers.length).toList();
+    if (active.length < 2) return null;
+    active.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    final best = active.first;
+    return '오늘의 역술가: ${tellers[best.key].name} 님 · 손님 ${best.value}명';
+  }
+
+  String? get topTeller => topTellerFor(tellers, servedByTeller);
+
+  /// 역술가 고르기 창에 붙는 '오늘 손님 N명'. 오늘 아직 한 명도 안 받았으면 null.
+  String? servedTodayLabel(int tellerIndex) {
+    final n = servedByTeller[tellerIndex] ?? 0;
+    return n > 0 ? '오늘 손님 $n명' : null;
+  }
+
+  /// 결산 화면의 '내일을 위한 한마디'. 오늘 가장 아쉬웠던 점 하나만 고른다(없으면 null).
+  static String? tipFor({
+    required int served,
+    required int matched,
+    required int angry,
+    required int missed,
+    required int stars,
+  }) {
+    if (missed >= 3) return '자리가 없어 돌아간 손님이 많았어요. 상점에서 부스를 늘리거나 업그레이드해 상담을 빠르게 해 보세요.';
+    if (angry >= 2) return '화난 손님이 있었어요. 발밑 막대가 짧은 손님부터 먼저 받아 보세요.';
+    if (served >= 4 && matched * 2 < served) return '딱 맞는 상담이 적었어요. 손님을 누르면 맞는 부스에 분홍 ♥ 테두리가 떠요.';
+    if (stars == 3) return '완벽한 하루였어요! 역술가를 훈련하면 더 많은 고민에 딱 맞게 상담해요.';
+    return null;
+  }
+
+  String? get dayTip => tipFor(
+        served: servedToday,
+        matched: matchedToday,
+        angry: angryToday,
+        missed: missedToday,
+        stars: lastStars,
+      );
+
+  /// 새 날을 열 때 띄우는 안내. 2·3일차는 새 손님 소식도 함께.
+  String get dayStartMessage {
+    final head = '$day일차 시작! 오늘 목표 $dayGoal냥';
+    if (day == 2) return '$head · 학생과 직장인 손님이 와요';
+    if (day == 3) return '$head · 할머니 손님도 와요(걸음이 느려요)';
+    return head;
+  }
+
+  /// 안내 글이 길면 조금 더 오래 보여 준다(1.8초~3.5초).
+  static int toastMillis(String msg) =>
+      (1800 + (msg.length - 20).clamp(0, 1000) * 60).clamp(1800, 3500);
 
   void touch() => notifyListeners();
 
@@ -306,6 +500,8 @@ class CafeState extends ChangeNotifier {
     'day': day,
     'decor': decor,
     'tut': tutorialDone,
+    'best': bestDayEarned,
+    'total': totalServed,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
     if (owner != null) 'owner': owner!.toJson(),
@@ -336,6 +532,8 @@ class CafeState extends ChangeNotifier {
       rep = j['rep'] as int;
       day = j['day'] as int;
       decor = j['decor'] as int;
+      bestDayEarned = (j['best'] as int?) ?? 0;
+      totalServed = (j['total'] as int?) ?? 0;
       tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
       tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
       booths = (j['booths'] as List).map((e) => Booth.fromJson(e as Map<String, dynamic>)).toList();
@@ -356,11 +554,19 @@ class CafeState extends ChangeNotifier {
     tutorialDone = false;
     lastStars = 0;
     lastBonus = 0;
+    bestDayEarned = 0;
+    lastWasRecord = false;
+    totalServed = 0;
     tellers = [
       Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
     ];
     booths = [Booth(tellerIndex: 0), Booth()];
     servedToday = 0;
+    matchedToday = 0;
+    matchStreak = 0;
+    bestStreak = 0;
+    missedToday = 0;
+    servedByTeller = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = 0;

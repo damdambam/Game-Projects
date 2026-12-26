@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_brand.dart';
 import '../controllers/home_controller.dart';
+import '../ui/character_sprite.dart';
 import '../ui/panels.dart' show PixelButton;
 
 /// 앱을 열면 처음 뜨는 홈(타이틀) 화면.
@@ -64,13 +65,31 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          AnimatedBuilder(
-                            animation: _twinkle,
-                            builder: (_, child) => Transform.translate(
-                              offset: Offset(0, (math.sin(_twinkle.value * 2 * math.pi) * 3).roundToDouble()),
-                              child: child,
-                            ),
-                            child: const SizedBox(width: 144, height: 144, child: CustomPaint(painter: _BallPainter())),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _twinkle,
+                                builder: (_, child) => Transform.translate(
+                                  offset: Offset(0, (math.sin(_twinkle.value * 2 * math.pi) * 3).roundToDouble()),
+                                  child: child,
+                                ),
+                                child: const SizedBox(width: 144, height: 144, child: CustomPaint(painter: _BallPainter())),
+                              ),
+                              if (s.owner != null) ...[
+                                const SizedBox(width: 14),
+                                // 내가 만든 카페 주인이 수정 구슬 옆에서 살짝 들썩인다(구슬과 반대 박자).
+                                AnimatedBuilder(
+                                  animation: _twinkle,
+                                  builder: (_, child) => Transform.translate(
+                                    offset: Offset(0, ((_twinkle.value * 2) % 1.0) < 0.5 ? 0 : -4),
+                                    child: child,
+                                  ),
+                                  child: CharacterView(key: const Key('home-owner'), character: s.owner!, scale: 4),
+                                ),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -122,6 +141,24 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             textAlign: TextAlign.center,
                             style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.7), fontSize: 12),
                           ),
+                          if (!_controller.isLoading && s.bestHint != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '★ ${s.bestHint}',
+                              key: const Key('home-best'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFFFFD45E), fontSize: 12),
+                            ),
+                          ],
+                          if (!_controller.isLoading && s.totalHint != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              s.totalHint!,
+                              key: const Key('home-total'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.7), fontSize: 12),
+                            ),
+                          ],
                         ],
                       ),
                     );

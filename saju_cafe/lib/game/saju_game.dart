@@ -127,7 +127,7 @@ class SajuGame extends FlameGame {
       if (_closeDelay <= 0) onDayEnd?.call();
     }
     if (dayEnded || paused) return;
-    state.tick(dt);
+    if (state.tick(dt)) onToast?.call('10초 남았어요! 기다리는 손님부터 받아요');
     if (state.dayOver) {
       _endDay();
       return;
@@ -141,7 +141,12 @@ class SajuGame extends FlameGame {
 
   void _spawn() {
     final seat = waiting.indexWhere((c) => c == null);
-    if (seat < 0) return; // 대기석이 꽉 찼으면 그냥 지나간다
+    if (seat < 0) {
+      // 대기석이 꽉 찼으면 손님이 문 앞에서 돌아간다.
+      state.missed();
+      world.add(FloatText('자리가 없네…', Vector2(70, 268), color: const Color(0xFFBFB3D6)));
+      return;
+    }
     final types = CafeState.typesForDay(state.day);
     final type = types[_rng.nextInt(types.length)];
     final worry = type.worries[_rng.nextInt(type.worries.length)];
@@ -164,6 +169,59 @@ class SajuGame extends FlameGame {
 
   void selectCustomer(CustomerComponent c) {
     selected = selected == c ? null : c;
+    // 고른 순간 머리 위에 무슨 고민인지 글자로 잠깐 띄운다(그림만으로는 헷갈려서).
+    if (selected == c) {
+      world.add(FloatText(worryTip(c.worry), c.position + Vector2(-6, -12), color: const Color(0xFFCFE8FF)));
+      // 역술가가 앉은 부스가 모두 상담 중이면, 손님을 골라 놓고 헤매지 않게 곧 비는 시간을 알려 준다.
+      final left = <double?>[];
+      for (var i = 0; i < state.booths.length && i < boothComps.length; i++) {
+        final booth = state.booths[i];
+        if (booth.tellerIndex == null) continue;
+        final busy = boothComps[i].client;
+        if (busy == null) {
+          left.add(null);
+        } else {
+          final p = busy.phase == CustomerPhase.inSession ? boothComps[i].progress : 0.0;
+          left.add((1 - p.clamp(0.0, 1.0)) * 5 / booth.speed);
+        }
+      }
+      final hint = allBusyHint(left);
+      if (hint != null) onToast?.call(hint);
+    }
+  }
+
+  /// 역술가가 앉은 부스마다 '비기까지 남은 초'(빈 부스는 null)를 받아,
+  /// 모두 상담 중일 때만 가장 빨리 비는 시간을 알려 준다. 빈 부스가 있거나 부스가 없으면 null.
+  static String? allBusyHint(List<double?> secondsLeft) {
+    if (secondsLeft.isEmpty || secondsLeft.any((s) => s == null)) return null;
+    final soonest = secondsLeft.map((s) => s!).reduce(min).ceil().clamp(1, 99);
+    return '빈 부스가 없어요 · 약 $soonest초 뒤에 하나 비어요';
+  }
+
+  /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
+  /// 딱 맞는 상담을 받은 손님이 나가며 하는 인사(손님 종류마다 다름).
+  static String thanksFor(CustomerType type) => switch (type) {
+        CustomerType.regular => '감사합니다!',
+        CustomerType.student => '고마워요!',
+        CustomerType.worker => '덕분에 힘나요',
+        CustomerType.grandma => '고맙구먼',
+      };
+
+  /// 기다리다 화나서 나가는 손님의 한마디(손님 종류마다 다름).
+  static String grumbleFor(CustomerType type) => switch (type) {
+        CustomerType.regular => '너무 오래 걸려요',
+        CustomerType.student => '학원 늦겠어요!',
+        CustomerType.worker => '회의 가야 해요',
+        CustomerType.grandma => '에휴, 다음에 옴세',
+      };
+
+  static String worryTip(Worry w) => '${w.label} 고민';
+
+  /// 상담 중인 부스를 눌렀을 때 알림. 상담 1번은 5초를 부스 속도로 나눈 만큼 걸린다.
+  static String busyBoothHint({required bool walking, required double progress, required double speed}) {
+    if (walking) return '손님이 이 부스로 가는 중이에요';
+    final left = ((1 - progress.clamp(0.0, 1.0)) * 5 / speed).ceil().clamp(1, 99);
+    return '상담 중이에요 · 약 $left초 뒤에 비어요';
   }
 
   void tapBooth(int i) {
@@ -181,7 +239,16 @@ class SajuGame extends FlameGame {
       }
       return;
     }
-    if (comp.client != null) return;
+    final busy = comp.client;
+    if (busy != null) {
+      // 전에는 아무 반응이 없어 눌린 건지 몰랐다. 언제 비는지 알려 준다.
+      onToast?.call(busyBoothHint(
+        walking: busy.phase != CustomerPhase.inSession,
+        progress: comp.progress,
+        speed: booth.speed,
+      ));
+      return;
+    }
     var c = selected;
     if (c == null || c.phase != CustomerPhase.waiting) {
       // 선택이 없으면 가장 오래 기다린 손님
@@ -205,15 +272,26 @@ class SajuGame extends FlameGame {
     final t = state.tellers[booth.tellerIndex!];
     final pay = state.payFor(t, c.worry, c.type);
     final match = state.isMatch(t, c.worry);
-    state.earn(pay, match: match);
+    final milestone = state.earn(pay, match: match, tellerIndex: booth.tellerIndex);
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
+    if (match && state.matchStreak >= 2) {
+      world.add(FloatText('${state.matchStreak}연속!', c.position + Vector2(-2, -20), color: const Color(0xFFE88AA8)));
+    }
+    if (match) {
+      final y = state.matchStreak >= 2 ? -30.0 : -20.0;
+      world.add(FloatText(thanksFor(c.type), c.position + Vector2(-6, y), color: const Color(0xFFA8E6A1)));
+    }
     world.add(CoinBurst(c.position + Vector2(8, 4), count: (pay / 8).round().clamp(3, 9), seed: _rng.nextInt(1 << 30)));
     boothComps[boothIndex].client = null;
     c.leave(happy: match);
-    if (match) owner.cheer();
+    if (match || milestone > 0) owner.cheer();
     if (!state.tutorialDone) {
       state.finishTutorial();
       onToast?.call('잘했어요! 오늘 목표 ${state.dayGoal}냥을 벌어 보세요');
+    } else if (milestone == 1) {
+      onToast?.call('오늘 목표 달성! ★ ${(state.dayGoal * 1.5).round()}냥이면 별 하나 더');
+    } else if (milestone == 2) {
+      onToast?.call('별 하나 더! ★★ 화난 손님 없이 끝내면 별 3개');
     }
   }
 
@@ -222,7 +300,9 @@ class SajuGame extends FlameGame {
     if (selected == c) selected = null;
     state.angry();
     world.add(FloatText('평판 -3', c.position + Vector2(-4, -10), color: const Color(0xFFE0475B)));
+    world.add(FloatText(grumbleFor(c.type), c.position + Vector2(-8, -20), color: const Color(0xFFF2A3A3)));
     c.leave(happy: false);
+    owner.sigh();
   }
 
   void _endDay() {
@@ -253,8 +333,7 @@ class SajuGame extends FlameGame {
     _sign?.removeFromParent();
     _sign = null;
     _spawnTimer = 1.5;
-    if (state.day == 2) onToast?.call('오늘부터 학생과 직장인 손님이 와요!');
-    if (state.day == 3) onToast?.call('오늘부터 할머니 손님도 와요. 느긋하지만 걸음이 느려요');
+    onToast?.call(state.dayStartMessage);
   }
 }
 
@@ -307,6 +386,9 @@ class Background extends PositionComponent with HasGameReference<SajuGame> {
 }
 
 // ---------------------------------------------------------------- 부스
+/// 손님을 고른 동안 부스 표시: 없음 / 빈 부스(노랑) / 딱 맞는 역술가(분홍 ♥).
+enum BoothHighlight { none, free, match }
+
 class BoothComponent extends PositionComponent with TapCallbacks, HasGameReference<SajuGame> {
   BoothComponent(this.index) : super(position: kBoothSlots[index] - Vector2(4, 14), size: Vector2(40, 52), priority: 2);
 
@@ -366,8 +448,50 @@ class BoothComponent extends PositionComponent with TapCallbacks, HasGameReferen
       canvas.drawRect(Rect.fromLTWH(6, 30, 28 * progress, 3), _bar);
     }
     final sel = game.selected;
-    if (sel != null && ti != null && client == null) {
+    final hl = highlightFor(
+      selected: sel != null && sel.phase == CustomerPhase.waiting,
+      hasTeller: ti != null,
+      busy: client != null,
+      match: sel != null && ti != null && game.state.isMatch(game.state.tellers[ti], sel.worry),
+    );
+    if (hl == BoothHighlight.free) {
       canvas.drawRect(Rect.fromLTWH(0.5, 0.5, size.x - 1, size.y - 1), _hl);
+    } else if (hl == BoothHighlight.match) {
+      // 딱 맞는 부스: 분홍 테두리가 반짝이고, 위에 작은 도트 하트
+      final on = (_glow * 4).floor() % 2 == 0;
+      canvas.drawRect(Rect.fromLTWH(0.5, 0.5, size.x - 1, size.y - 1), on ? _hlMatch : _hlMatchDim);
+      _renderHeart(canvas, size.x - 9, 6);
+    }
+  }
+
+  /// 손님을 고른 동안 이 부스를 어떻게 표시할지. 상담 중이거나 역술가가 없으면 표시 안 함.
+  static BoothHighlight highlightFor({
+    required bool selected,
+    required bool hasTeller,
+    required bool busy,
+    required bool match,
+  }) {
+    if (!selected || !hasTeller || busy) return BoothHighlight.none;
+    return match ? BoothHighlight.match : BoothHighlight.free;
+  }
+
+  final _hlMatch = Paint()
+    ..color = const Color(0xFFE88AA8)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  final _hlMatchDim = Paint()
+    ..color = const Color(0x88E88AA8)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1;
+  final _heart = Paint()..color = const Color(0xFFE88AA8);
+
+  // 5×4 도트 하트
+  static const _heartDots = ['.#.#.', '#####', '.###.', '..#..'];
+  void _renderHeart(Canvas canvas, double x, double y) {
+    for (var r = 0; r < _heartDots.length; r++) {
+      for (var c = 0; c < 5; c++) {
+        if (_heartDots[r][c] == '#') canvas.drawRect(Rect.fromLTWH(x + c, y + r, 1, 1), _heart);
+      }
     }
   }
 
@@ -454,6 +578,7 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
     ..strokeWidth = 1;
   final _patBg = Paint()..color = const Color(0xFF1B1226);
   final _patOk = Paint()..color = const Color(0xFF5BB46A);
+  final _patMid = Paint()..color = const Color(0xFFE8C14A);
   final _patLow = Paint()..color = const Color(0xFFE0475B);
 
   @override
@@ -511,15 +636,36 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
 
   bool get _moving => _target != null;
 
+  /// 참을성이 35% 아래로 떨어져 곧 화낼 손님인가.
+  bool get urgent => phase == CustomerPhase.waiting && isUrgent(waited, patience);
+
+  /// 기다린 시간이 참을성의 65% 를 넘으면 '곧 화냄'.
+  static bool isUrgent(double waited, double patience) => waited / patience > 0.65;
+
+  /// 참을성 막대 색 단계: 0 초록(넉넉), 1 노랑(절반 아래), 2 빨강(곧 화냄, 35% 아래).
+  static int patienceLevel(double left) {
+    if (left < 0.35) return 2;
+    if (left < 0.6) return 1;
+    return 0;
+  }
+
+  /// 곧 화낼 손님은 0.8초마다 0.3초 동안 좌우로 1칸씩 떤다(그 밖에는 0).
+  static double shakeAt(double anim, {required bool urgent}) {
+    if (!urgent) return 0;
+    if (anim % 0.8 >= 0.3) return 0;
+    return (anim * 20).floor().isEven ? -1 : 1;
+  }
+
   @override
   void render(Canvas canvas) {
     final frames = Sprites.byType[type]![outfit];
     final step = (_anim * 6 * type.walkMul).floor() % 2;
     final frame = _moving ? frames[step] : frames[0];
-    // 걸을 때는 한 칸씩 통통 튄다
-    frame.render(canvas, position: Vector2(0, _moving && step == 1 ? 7 : 8));
+    final dx = shakeAt(_anim, urgent: urgent);
+    // 걸을 때는 한 칸씩 통통 튄다, 곧 화낼 손님은 좌우로 떤다
+    frame.render(canvas, position: Vector2(dx, _moving && step == 1 ? 7 : 8));
     if (phase == CustomerPhase.waiting || phase == CustomerPhase.walkingIn) {
-      Sprites.worryIcons[worry.index]!.render(canvas, position: Vector2(4, -1));
+      Sprites.worryIcons[worry.index]!.render(canvas, position: Vector2(4 + dx, -1));
     }
     if (phase == CustomerPhase.leaving) {
       (_happy ? Sprites.iconHappy : Sprites.iconAngry).render(canvas, position: Vector2(4, -1));
@@ -527,7 +673,11 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
     if (phase == CustomerPhase.waiting) {
       final left = (1 - waited / patience).clamp(0.0, 1.0);
       canvas.drawRect(const Rect.fromLTWH(1, 25, 14, 2), _patBg);
-      canvas.drawRect(Rect.fromLTWH(1, 25, 14 * left, 2), left < 0.35 ? _patLow : _patOk);
+      final level = patienceLevel(left);
+      canvas.drawRect(
+        Rect.fromLTWH(1, 25, 14 * left, 2),
+        level == 2 ? _patLow : (level == 1 ? _patMid : _patOk),
+      );
     }
     if (game.selected == this) {
       canvas.drawRect(Rect.fromLTWH(-1.5, -2.5, 19, 31), _sel);
@@ -779,6 +929,7 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
 
   double _t = 0;
   double _cheer = 0;
+  double _sigh = 0;
   final _desk = Paint()..color = const Color(0xFF5E3B25);
   final _deskTop = Paint()..color = const Color(0xFF8A5A3A);
   final _edge = Paint()..color = const Color(0xFF1B1226);
@@ -791,13 +942,30 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
   bool get cheering => _cheer > 0;
 
   /// 손님이 고민에 딱 맞는 상담을 받고 기뻐 나갈 때 주인도 폴짝 뛴다.
-  void cheer() => _cheer = cheerTime;
+  void cheer() {
+    _cheer = cheerTime;
+    _sigh = 0;
+  }
+
+  /// 한숨 쉬는 시간(초).
+  static const double sighTime = 0.9;
+
+  /// 지금 한숨 쉬는 중인가 (테스트용).
+  bool get sighing => _sigh > 0;
+
+  /// 손님이 기다리다 화나서 나가면 주인이 어깨를 한 칸 떨구고 '…' 한숨을 쉰다.
+  /// 기뻐 뛰는 중이면 그 기쁨을 끊지 않는다.
+  void sigh() {
+    if (_cheer > 0) return;
+    _sigh = sighTime;
+  }
 
   @override
   void update(double dt) {
     super.update(dt);
     _t += dt;
     if (_cheer > 0) _cheer = (_cheer - dt).clamp(0, cheerTime);
+    if (_sigh > 0) _sigh = (_sigh - dt).clamp(0, sighTime);
   }
 
   Picture? _pictureFor(Object owner) {
@@ -823,12 +991,18 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
     final owner = game.state.owner;
     if (owner == null) return;
     // 1.2초마다 한 칸 숨쉬듯 들썩, 기쁠 때는 2칸 폴짝
-    final double bob = _cheer > 0 ? -2.0 * sin(pi * (1 - _cheer / cheerTime)) : ((_t % 1.2) < 0.6 ? 0.0 : 1.0);
+    // 한숨 쉴 때는 1칸 내려앉은 채로 멈춘다
+    final double bob = _cheer > 0
+        ? -2.0 * sin(pi * (1 - _cheer / cheerTime))
+        : _sigh > 0
+        ? 1.0
+        : ((_t % 1.2) < 0.6 ? 0.0 : 1.0);
     canvas.save();
     canvas.translate(0, bob.roundToDouble());
     canvas.drawPicture(_pictureFor(owner)!);
     canvas.restore();
     if (_cheer > 0) _textSmall.render(canvas, '♪', Vector2(17, -2 + bob.roundToDouble()), anchor: Anchor.center);
+    if (_sigh > 0) _textSmall.render(canvas, '…', Vector2(17, -1), anchor: Anchor.center);
     // 카운터: 허리 아래를 가린다
     canvas.drawRect(const Rect.fromLTWH(-6, 17, 28, 9), _edge);
     canvas.drawRect(const Rect.fromLTWH(-5, 18, 26, 7), _desk);
