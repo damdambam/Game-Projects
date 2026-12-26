@@ -272,7 +272,7 @@ class SajuGame extends FlameGame {
     final t = state.tellers[booth.tellerIndex!];
     final pay = state.payFor(t, c.worry, c.type);
     final match = state.isMatch(t, c.worry);
-    final milestone = state.earn(pay, match: match);
+    final milestone = state.earn(pay, match: match, tellerIndex: booth.tellerIndex);
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
     if (match && state.matchStreak >= 2) {
       world.add(FloatText('${state.matchStreak}연속!', c.position + Vector2(-2, -20), color: const Color(0xFFE88AA8)));
@@ -578,6 +578,7 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
     ..strokeWidth = 1;
   final _patBg = Paint()..color = const Color(0xFF1B1226);
   final _patOk = Paint()..color = const Color(0xFF5BB46A);
+  final _patMid = Paint()..color = const Color(0xFFE8C14A);
   final _patLow = Paint()..color = const Color(0xFFE0475B);
 
   @override
@@ -641,6 +642,13 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
   /// 기다린 시간이 참을성의 65% 를 넘으면 '곧 화냄'.
   static bool isUrgent(double waited, double patience) => waited / patience > 0.65;
 
+  /// 참을성 막대 색 단계: 0 초록(넉넉), 1 노랑(절반 아래), 2 빨강(곧 화냄, 35% 아래).
+  static int patienceLevel(double left) {
+    if (left < 0.35) return 2;
+    if (left < 0.6) return 1;
+    return 0;
+  }
+
   /// 곧 화낼 손님은 0.8초마다 0.3초 동안 좌우로 1칸씩 떤다(그 밖에는 0).
   static double shakeAt(double anim, {required bool urgent}) {
     if (!urgent) return 0;
@@ -665,7 +673,11 @@ class CustomerComponent extends PositionComponent with TapCallbacks, HasGameRefe
     if (phase == CustomerPhase.waiting) {
       final left = (1 - waited / patience).clamp(0.0, 1.0);
       canvas.drawRect(const Rect.fromLTWH(1, 25, 14, 2), _patBg);
-      canvas.drawRect(Rect.fromLTWH(1, 25, 14 * left, 2), left < 0.35 ? _patLow : _patOk);
+      final level = patienceLevel(left);
+      canvas.drawRect(
+        Rect.fromLTWH(1, 25, 14 * left, 2),
+        level == 2 ? _patLow : (level == 1 ? _patMid : _patOk),
+      );
     }
     if (game.selected == this) {
       canvas.drawRect(Rect.fromLTWH(-1.5, -2.5, 19, 31), _sel);

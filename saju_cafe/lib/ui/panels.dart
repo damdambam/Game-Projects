@@ -392,6 +392,8 @@ class DaySummary extends StatelessWidget {
               Text('최고 ${state.bestStreak}번 연속으로 딱 맞았어요', key: const Key('summary-streak'), style: const TextStyle(color: Color(0xFFE88AA8), fontSize: 12)),
             if (state.missedToday > 0)
               Text('자리가 없어 돌아간 손님 ${state.missedToday}명', key: const Key('summary-missed'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
+            if (state.topTeller != null)
+              Text(state.topTeller!, key: const Key('summary-top-teller'), style: const TextStyle(color: kGold, fontSize: 12)),
             line('화나서 간 손님', val('${state.angryToday}명', state.angryToday > 0 ? kRed : kInk)),
             line('오늘 수입', CountUpText(key: const Key('summary-earned'), value: state.earnedToday, suffix: '냥', style: const TextStyle(color: kGold, fontSize: 20))),
             if (state.lastWasRecord)
@@ -434,7 +436,7 @@ class HelpPanel extends StatelessWidget {
       '손님을 누른 뒤 역술가가 있는 부스를 누르면 상담이 시작돼요. 부스만 누르면 가장 오래 기다린 손님이 가요.',
       '역술가 옆 그림이 전문 분야예요. 고민과 맞으면 상담료와 평판이 더 올라요. 손님을 누르면 딱 맞는 부스에 분홍 ♥ 테두리가 떠요.',
       '부스를 길게 누르면 다른 역술가로 바꿀 수 있어요. 고민이 많은 분야의 전문가를 앞에 앉혀 보세요.',
-      '손님 발밑 막대가 다 줄면 화를 내고 나가요. 평판이 떨어져요.',
+      '손님 발밑 막대는 초록 → 노랑 → 빨강으로 줄어요. 다 줄면 화를 내고 나가요. 평판이 떨어져요.',
       '2일차부터 학생(급하고 연애 고민), 직장인(돈을 많이 내고 직장 고민), 3일차부터 할머니(느긋하지만 걸음이 느리고 건강 고민)가 와요.',
       '하루 목표 수입을 넘기면 별과 보너스를 받아요. 화난 손님 없이 끝내면 별이 하나 더!',
       '번 돈으로 상점에서 역술가를 고용하고 부스를 늘려 보세요.',
@@ -604,6 +606,10 @@ class TellerPicker extends StatelessWidget {
                   '$where · ${Worry.values.map((w) => '${w.label}${t.skillFor(w)}').join(' ')}',
                   style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12),
                 ),
+                if (state.servedTodayLabel(i) != null) ...[
+                  const SizedBox(height: 2),
+                  Text(state.servedTodayLabel(i)!, key: Key('picker-served-$i'), style: const TextStyle(color: kGold, fontSize: 12)),
+                ],
               ],
             ),
           ),

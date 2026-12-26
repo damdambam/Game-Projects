@@ -80,6 +80,10 @@
 
 - 12/24 21:37 교대(다듬기): 쉬기 창에 오늘 영업 상황 두 줄('N일차 · 남은 시간 N초', '오늘 수입 N냥 · 목표까지 N냥'/'목표 달성!'; CafeState.pauseSummary, key pause-summary). test/pause_summary_test.dart 2개, 총 90개 통과. decisions.md 1줄. Flutter 3.50.4.
 
+- 12/26 21:37 교대(다듬기): 역술가 고르기 창 각 줄에 '오늘 손님 N명'(CafeState.servedTodayLabel, key picker-served-N, 0명이면 숨김, 저장 안 함). test/picker_served_test.dart 2개, 총 107개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일).
+
+- 12/27 00:37 교대(다듬기): 손님 참을성 막대 세 색(60% 이상 초록, 35~60% 노랑, 35% 아래 빨강; CustomerComponent.patienceLevel, _patMid), 도움말 막대 줄 보충. test/patience_bar_test.dart 2개, 총 109개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -127,3 +131,5 @@
 - 12/25 18:37 교대(다듬기): 상점에서 부스를 지으면 'N번 부스를 지었어요 · OO 님이 앉았어요'(쉬는 역술가 없으면 '· 역술가를 고용하면 앉아요') 알림(CafeState.buildMessage, panels.dart). test/build_toast_test.dart 2개, 총 96개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/25 21:37 교대(다듬기): 역술가 고르기 창에서 앉히기/바꾸기 하면 누가 어느 부스로 갔는지 알림(CafeState.seatMessage, TellerPicker.onToast; 서로 바꿈/쉬던 역술가 앉힘/빈 부스로 옮김/빈 부스에 앉힘). test/seat_toast_test.dart 3개 + game_smoke_test 알림 확인, 총 99개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/26 00:37 교대(다듬기): 화나서 나가는 손님 머리 위에 손님 종류별 한마디('너무 오래 걸려요'/'학원 늦겠어요!'/'회의 가야 해요'/'에휴, 다음에 옴세', 연분홍 FloatText, '평판 -3' 위; SajuGame.grumbleFor). test/grumble_test.dart 2개, 총 101개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/26 03:37 교대(다듬기): 결산 화면에 '오늘의 역술가: OO 님 · 손님 N명'(가장 많이 받은 역술가, 두 명 이상이 받은 날만, 같으면 먼저 고용한 쪽; CafeState.servedByTeller/topTellerFor, earn(tellerIndex:), key summary-top-teller, 저장 안 함). test/top_teller_test.dart 2개, 총 103개 통과. decisions.md 1줄.
+- 12/26 18:37 교대(다듬기): 누적 상담 손님 수 CafeState.totalServed(earn 때 +1, 저장 'total', reset 때 0), 홈 화면 최고 기록 아래 '지금까지 손님 N명이 다녀갔어요'(key home-total, HomeModel.totalServed/totalHint, HomeService; 0이면 숨김). test/total_served_test.dart 2개, 총 105개 통과. decisions.md 1줄. Flutter 3.50.4.

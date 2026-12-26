@@ -150,6 +150,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               style: const TextStyle(color: Color(0xFFFFD45E), fontSize: 12),
                             ),
                           ],
+                          if (!_controller.isLoading && s.totalHint != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              s.totalHint!,
+                              key: const Key('home-total'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.7), fontSize: 12),
+                            ),
+                          ],
                         ],
                       ),
                     );

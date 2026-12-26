@@ -103,6 +103,7 @@ class CafeState extends ChangeNotifier {
   int servedToday = 0;
   int matchedToday = 0; // 전문 분야가 딱 맞은 상담 수
   int missedToday = 0; // 대기석이 꽉 차서 그냥 돌아간 손님 수(저장 안 함)
+  Map<int, int> servedByTeller = {}; // 오늘 역술가(번호)별 상담 손님 수(저장 안 함)
   int earnedToday = 0;
   int angryToday = 0;
   int repAtDayStart = 0;
@@ -116,6 +117,9 @@ class CafeState extends ChangeNotifier {
   /// 지금까지 가장 많이 번 하루 수입(보너스 제외)과, 방금 결산에서 그 기록을 넘었는지.
   int bestDayEarned = 0;
   bool lastWasRecord = false;
+
+  /// 지금까지 상담한 손님 수(모든 날 합계, 저장 'total').
+  int totalServed = 0;
 
   final _rng = Random();
 
@@ -216,13 +220,15 @@ class CafeState extends ChangeNotifier {
   }
 
   /// 돈을 번다. 이번에 오늘 목표를 처음 넘으면 1, 목표 1.5배(별 하나 더)를 처음 넘으면 2, 아니면 0.
-  int earn(int amount, {required bool match}) {
+  int earn(int amount, {required bool match, int? tellerIndex}) {
     final before = earnedToday;
     final goal = dayGoal;
     final more = (goal * 1.5).round();
     coins += amount;
     earnedToday += amount;
     servedToday += 1;
+    totalServed += 1;
+    if (tellerIndex != null) servedByTeller[tellerIndex] = (servedByTeller[tellerIndex] ?? 0) + 1;
     if (match) {
       matchedToday += 1;
       matchStreak += 1;
@@ -425,11 +431,29 @@ class CafeState extends ChangeNotifier {
     matchStreak = 0;
     bestStreak = 0;
     missedToday = 0;
+    servedByTeller = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = rep;
     notifyListeners();
     save();
+  }
+
+  /// 결산 화면의 '오늘의 역술가'. 두 명 이상이 손님을 받은 날, 가장 많이 받은 역술가(같으면 먼저 고용한 쪽).
+  static String? topTellerFor(List<Teller> tellers, Map<int, int> served) {
+    final active = served.entries.where((e) => e.value > 0 && e.key >= 0 && e.key < tellers.length).toList();
+    if (active.length < 2) return null;
+    active.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    final best = active.first;
+    return '오늘의 역술가: ${tellers[best.key].name} 님 · 손님 ${best.value}명';
+  }
+
+  String? get topTeller => topTellerFor(tellers, servedByTeller);
+
+  /// 역술가 고르기 창에 붙는 '오늘 손님 N명'. 오늘 아직 한 명도 안 받았으면 null.
+  String? servedTodayLabel(int tellerIndex) {
+    final n = servedByTeller[tellerIndex] ?? 0;
+    return n > 0 ? '오늘 손님 $n명' : null;
   }
 
   /// 결산 화면의 '내일을 위한 한마디'. 오늘 가장 아쉬웠던 점 하나만 고른다(없으면 null).
@@ -477,6 +501,7 @@ class CafeState extends ChangeNotifier {
     'decor': decor,
     'tut': tutorialDone,
     'best': bestDayEarned,
+    'total': totalServed,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
     if (owner != null) 'owner': owner!.toJson(),
@@ -508,6 +533,7 @@ class CafeState extends ChangeNotifier {
       day = j['day'] as int;
       decor = j['decor'] as int;
       bestDayEarned = (j['best'] as int?) ?? 0;
+      totalServed = (j['total'] as int?) ?? 0;
       tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
       tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
       booths = (j['booths'] as List).map((e) => Booth.fromJson(e as Map<String, dynamic>)).toList();
@@ -530,6 +556,7 @@ class CafeState extends ChangeNotifier {
     lastBonus = 0;
     bestDayEarned = 0;
     lastWasRecord = false;
+    totalServed = 0;
     tellers = [
       Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
     ];
@@ -539,6 +566,7 @@ class CafeState extends ChangeNotifier {
     matchStreak = 0;
     bestStreak = 0;
     missedToday = 0;
+    servedByTeller = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = 0;

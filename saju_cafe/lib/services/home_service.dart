@@ -17,7 +17,13 @@ class HomeService {
       final day = j['day'];
       final owner = CharacterModel.fromJson(j['owner']);
       final best = j['best'];
-      return HomeModel(savedDay: day is int ? day : null, owner: owner, bestDayEarned: best is int && best > 0 ? best : 0);
+      final total = j['total'];
+      return HomeModel(
+        savedDay: day is int ? day : null,
+        owner: owner,
+        bestDayEarned: best is int && best > 0 ? best : 0,
+        totalServed: total is int && total > 0 ? total : 0,
+      );
     } catch (_) {
       // 저장본을 못 읽어도 홈 화면은 떠야 한다.
       return const HomeModel();

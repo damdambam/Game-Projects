@@ -16,6 +16,9 @@ class HomeModel {
   /// 저장된 하루 최고 수입(냥). 기록이 없으면 0.
   final int bestDayEarned;
 
+  /// 지금까지 상담한 손님 수(모든 날 합계). 기록이 없으면 0.
+  final int totalServed;
+
   /// 만들어 둔 캐릭터 이름. 아직 없으면 null.
   String? get ownerName => owner?.name;
 
@@ -26,6 +29,7 @@ class HomeModel {
     this.savedDay,
     this.owner,
     this.bestDayEarned = 0,
+    this.totalServed = 0,
   });
 
   bool get hasCharacter => ownerName != null;
@@ -42,6 +46,9 @@ class HomeModel {
   /// 최고 기록 한 줄. 기록이 없으면 null.
   String? get bestHint => bestDayEarned > 0 ? '하루 최고 수입 $bestDayEarned냥' : null;
 
+  /// 지금까지 다녀간 손님 한 줄. 아직 없으면 null.
+  String? get totalHint => totalServed > 0 ? '지금까지 손님 $totalServed명이 다녀갔어요' : null;
+
   HomeModel copyWith({
     String? title,
     String? subtitle,
@@ -49,6 +56,7 @@ class HomeModel {
     int? savedDay,
     CharacterModel? owner,
     int? bestDayEarned,
+    int? totalServed,
   }) {
     return HomeModel(
       title: title ?? this.title,
@@ -57,6 +65,7 @@ class HomeModel {
       savedDay: savedDay ?? this.savedDay,
       owner: owner ?? this.owner,
       bestDayEarned: bestDayEarned ?? this.bestDayEarned,
+      totalServed: totalServed ?? this.totalServed,
     );
   }
 }
