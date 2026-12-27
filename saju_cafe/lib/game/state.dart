@@ -118,6 +118,11 @@ class CafeState extends ChangeNotifier {
   int bestDayEarned = 0;
   bool lastWasRecord = false;
 
+  /// 바로 전 영업일 수입(저장 'prev', 아직 결산한 날이 없으면 null)과,
+  /// 방금 결산에서 그날과 비교한 차이(어제 기록이 없으면 null).
+  int? prevDayEarned;
+  int? lastDayDiff;
+
   /// 지금까지 상담한 손님 수(모든 날 합계, 저장 'total').
   int totalServed = 0;
 
@@ -360,6 +365,21 @@ class CafeState extends ChangeNotifier {
     return i < 0 ? null : i;
   }
 
+  /// 손님을 골랐을 때, 앉아 있는 역술가 중 이 고민에 딱 맞는 사람이 없으면 알려 줄 말.
+  /// 쉬는 역술가 중에 맞는 사람이 있으면 자리를 바꾸라고, 아무도 없으면 고용·훈련을 권한다.
+  /// 앉은 역술가 중 맞는 사람이 있거나, 앉은 역술가가 아무도 없으면 null.
+  String? noMatchHintFor(Worry w) {
+    final seated = <int>{for (final b in booths) if (b.tellerIndex != null) b.tellerIndex!};
+    if (seated.isEmpty) return null;
+    if (seated.any((i) => i < tellers.length && isMatch(tellers[i], w))) return null;
+    for (var i = 0; i < tellers.length; i++) {
+      if (!seated.contains(i) && isMatch(tellers[i], w)) {
+        return '${tellers[i].name} 님이 ${w.label} 고민을 잘해요 · 부스를 길게 눌러 앉혀요';
+      }
+    }
+    return '${w.label} 고민에 딱 맞는 역술가가 없어요 · 상점에서 고용하거나 훈련해요';
+  }
+
   int get idleTellers => tellers.length - booths.where((b) => b.tellerIndex != null).length;
 
   bool upgradeBooth(int i) {
@@ -413,6 +433,8 @@ class CafeState extends ChangeNotifier {
     // 첫 기록(0냥)은 '새 기록'으로 치지 않는다: 1일차에 늘 뜨면 의미가 없다.
     lastWasRecord = bestDayEarned > 0 && earnedToday > bestDayEarned;
     if (earnedToday > bestDayEarned) bestDayEarned = earnedToday;
+    lastDayDiff = prevDayEarned == null ? null : earnedToday - prevDayEarned!;
+    prevDayEarned = earnedToday;
     notifyListeners();
     save();
   }
@@ -491,6 +513,16 @@ class CafeState extends ChangeNotifier {
   static int toastMillis(String msg) =>
       (1800 + (msg.length - 20).clamp(0, 1000) * 60).clamp(1800, 3500);
 
+  /// 결산 화면의 '어제와 비교' 한 줄. 어제 기록이 없으면(1일차, 예전 저장본) null.
+  static String? diffMessage(int? diff) {
+    if (diff == null) return null;
+    if (diff > 0) return '어제보다 $diff냥 더 벌었어요';
+    if (diff < 0) return '어제보다 ${-diff}냥 덜 벌었어요';
+    return '어제와 똑같이 벌었어요';
+  }
+
+  String? get dayDiffMessage => diffMessage(lastDayDiff);
+
   void touch() => notifyListeners();
 
   // ---------- 저장 ----------
@@ -501,6 +533,7 @@ class CafeState extends ChangeNotifier {
     'decor': decor,
     'tut': tutorialDone,
     'best': bestDayEarned,
+    if (prevDayEarned != null) 'prev': prevDayEarned,
     'total': totalServed,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
@@ -533,6 +566,7 @@ class CafeState extends ChangeNotifier {
       day = j['day'] as int;
       decor = j['decor'] as int;
       bestDayEarned = (j['best'] as int?) ?? 0;
+      prevDayEarned = j['prev'] as int?;
       totalServed = (j['total'] as int?) ?? 0;
       tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
       tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
@@ -556,6 +590,8 @@ class CafeState extends ChangeNotifier {
     lastBonus = 0;
     bestDayEarned = 0;
     lastWasRecord = false;
+    prevDayEarned = null;
+    lastDayDiff = null;
     totalServed = 0;
     tellers = [
       Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),

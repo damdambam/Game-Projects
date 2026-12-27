@@ -186,9 +186,21 @@ class SajuGame extends FlameGame {
         }
       }
       final hint = allBusyHint(left);
-      if (hint != null) onToast?.call(hint);
+      if (hint != null) {
+        onToast?.call(hint);
+      } else if (state.tutorialDone && _noMatchHintDay != state.day) {
+        // 딱 맞는 역술가가 없다는 알림은 하루에 한 번만(매번 뜨면 성가셔서).
+        final nm = state.noMatchHintFor(c.worry);
+        if (nm != null) {
+          _noMatchHintDay = state.day;
+          onToast?.call(nm);
+        }
+      }
     }
   }
+
+  /// '딱 맞는 역술가가 없어요' 알림을 마지막으로 보여 준 날(하루 한 번).
+  int _noMatchHintDay = 0;
 
   /// 역술가가 앉은 부스마다 '비기까지 남은 초'(빈 부스는 null)를 받아,
   /// 모두 상담 중일 때만 가장 빨리 비는 시간을 알려 준다. 빈 부스가 있거나 부스가 없으면 null.
@@ -198,7 +210,6 @@ class SajuGame extends FlameGame {
     return '빈 부스가 없어요 · 약 $soonest초 뒤에 하나 비어요';
   }
 
-  /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
   /// 딱 맞는 상담을 받은 손님이 나가며 하는 인사(손님 종류마다 다름).
   static String thanksFor(CustomerType type) => switch (type) {
         CustomerType.regular => '감사합니다!',
@@ -215,7 +226,11 @@ class SajuGame extends FlameGame {
         CustomerType.grandma => '에휴, 다음에 옴세',
       };
 
+  /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
   static String worryTip(Worry w) => '${w.label} 고민';
+
+  /// 손님이 없는데 역술가가 기다리는 빈 부스를 눌렀을 때 알림.
+  static const String noCustomerHint = '기다리는 손님이 없어요 · 손님이 오면 이 부스를 눌러요';
 
   /// 상담 중인 부스를 눌렀을 때 알림. 상담 1번은 5초를 부스 속도로 나눈 만큼 걸린다.
   static String busyBoothHint({required bool walking, required double progress, required double speed}) {
@@ -260,7 +275,11 @@ class SajuGame extends FlameGame {
       }
       c = oldest;
     }
-    if (c == null) return;
+    if (c == null) {
+      // 전에는 기다리는 손님이 없을 때 부스를 눌러도 아무 반응이 없어 고장 난 줄 알 수 있었다.
+      onToast?.call(noCustomerHint);
+      return;
+    }
     selected = null;
     waiting[c.seat] = null;
     comp.client = c;

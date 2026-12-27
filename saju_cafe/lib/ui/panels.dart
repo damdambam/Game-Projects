@@ -80,7 +80,7 @@ class Hud extends StatelessWidget {
             children: [
               CoinStat(coins: state.coins),
               const SizedBox(width: 14),
-              _stat('평판', '${state.rep}', const Color(0xFFFF9EB0)),
+              RepStat(rep: state.rep),
               const Spacer(),
               Text('${state.day}일차', style: const TextStyle(color: kInk, fontSize: 14)),
               const SizedBox(width: 8),
@@ -117,14 +117,6 @@ class Hud extends StatelessWidget {
       ),
     );
   }
-
-  Widget _stat(String label, String value, Color c) => Row(
-    children: [
-      Text(label, style: const TextStyle(color: kInk, fontSize: 12)),
-      const SizedBox(width: 4),
-      Text(value, style: TextStyle(color: c, fontSize: 18)),
-    ],
-  );
 }
 
 /// 남은 시간은 매 프레임 바뀌므로 따로 0.25초마다 다시 그린다.
@@ -400,6 +392,12 @@ class DaySummary extends StatelessWidget {
               const Text('새 기록!', key: Key('summary-record'), style: TextStyle(color: kGold, fontSize: 14))
             else if (state.bestDayEarned > 0)
               Text('최고 기록 ${state.bestDayEarned}냥', key: const Key('summary-best'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
+            if (state.dayDiffMessage != null)
+              Text(
+                state.dayDiffMessage!,
+                key: const Key('summary-diff'),
+                style: TextStyle(color: (state.lastDayDiff ?? 0) >= 0 ? const Color(0xFF5BB46A) : const Color(0xFFBFB3D6), fontSize: 12),
+              ),
             line('평판', val('${repDelta >= 0 ? '+' : ''}$repDelta', repDelta >= 0 ? const Color(0xFF5BB46A) : kRed)),
             Text(state.repHint, key: const Key('summary-rep'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             if (state.dayTip != null) ...[
@@ -678,6 +676,63 @@ class _CoinStatState extends State<CoinStat> {
         duration: const Duration(milliseconds: 120),
         alignment: Alignment.centerLeft,
         child: Text('${widget.coins}', style: const TextStyle(color: kGold, fontSize: 18)),
+      ),
+    ],
+  );
+}
+
+/// 위 막대의 평판 숫자. 평판이 오르면 잠깐 초록으로 커지고, 떨어지면 잠깐 빨갛게 바뀐다.
+class RepStat extends StatefulWidget {
+  const RepStat({super.key, required this.rep});
+
+  final int rep;
+
+  /// 평소 평판 색.
+  static const normalColor = Color(0xFFFF9EB0);
+  static const upColor = Color(0xFF7BD88A);
+  static const downColor = Color(0xFFE0475B);
+
+  /// 반짝이는 시간.
+  static const flash = Duration(milliseconds: 600);
+
+  @override
+  State<RepStat> createState() => _RepStatState();
+}
+
+class _RepStatState extends State<RepStat> {
+  int _dir = 0; // 1 오름, -1 내림, 0 평소
+  Timer? _timer;
+
+  @override
+  void didUpdateWidget(RepStat old) {
+    super.didUpdateWidget(old);
+    if (widget.rep != old.rep) {
+      _timer?.cancel();
+      setState(() => _dir = widget.rep > old.rep ? 1 : -1);
+      _timer = Timer(RepStat.flash, () {
+        if (mounted) setState(() => _dir = 0);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Color get color => _dir > 0 ? RepStat.upColor : (_dir < 0 ? RepStat.downColor : RepStat.normalColor);
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Text('평판', style: TextStyle(color: kInk, fontSize: 12)),
+      const SizedBox(width: 4),
+      AnimatedScale(
+        scale: _dir > 0 ? 1.25 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        alignment: Alignment.centerLeft,
+        child: Text('${widget.rep}', key: const Key('hud-rep'), style: TextStyle(color: color, fontSize: 18)),
       ),
     ],
   );

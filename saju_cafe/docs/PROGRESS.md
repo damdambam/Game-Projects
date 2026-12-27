@@ -83,6 +83,11 @@
 - 12/26 21:37 교대(다듬기): 역술가 고르기 창 각 줄에 '오늘 손님 N명'(CafeState.servedTodayLabel, key picker-served-N, 0명이면 숨김, 저장 안 함). test/picker_served_test.dart 2개, 총 107개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일).
 
 - 12/27 00:37 교대(다듬기): 손님 참을성 막대 세 색(60% 이상 초록, 35~60% 노랑, 35% 아래 빨강; CustomerComponent.patienceLevel, _patMid), 도움말 막대 줄 보충. test/patience_bar_test.dart 2개, 총 109개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/27 03:37 교대(다듬기): 위 막대 평판 숫자가 오르면 0.6초 초록·1.25배, 떨어지면 0.6초 빨강(ui/panels.dart RepStat, key hud-rep; 쓰지 않게 된 _stat 삭제). test/rep_stat_test.dart 2개, 총 111개 통과. decisions.md 1줄. Flutter 3.50.4.
+
+- 12/27 18:37 교대(다듬기): 기다리는 손님이 없을 때 역술가 있는 빈 부스를 누르면 '기다리는 손님이 없어요 · 손님이 오면 이 부스를 눌러요' 알림(SajuGame.noCustomerHint; 예전엔 반응 없음). test/no_customer_test.dart 2개(SajuGame(CafeState()).onLoad() 후 tapBooth 직접 시험 가능), 총 113개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/27 21:37 교대(다듬기): 결산 화면 '오늘 수입' 아래 '어제보다 N냥 더/덜 벌었어요'(같으면 '어제와 똑같이 벌었어요'; CafeState.prevDayEarned 저장 'prev'·lastDayDiff·diffMessage/dayDiffMessage, key summary-diff, 1일차·예전 저장본·새 게임은 숨김). test/day_diff_test.dart 2개, 총 115개 통과. decisions.md 1줄. Flutter 3.50.4. 작업 u11fc… 열림(Ready for you). 채팅에 사용자 새 사주 카페 요청 없음.
+- 12/28 00:37 교대(다듬기): 손님을 골랐는데 앉은 역술가 중 그 고민에 딱 맞는 사람이 없으면 알림(쉬는 역술가가 맞으면 'OO 님이 연애 고민을 잘해요 · 부스를 길게 눌러 앉혀요', 아무도 없으면 '연애 고민에 딱 맞는 역술가가 없어요 · 상점에서 고용하거나 훈련해요'; CafeState.noMatchHintFor, SajuGame._noMatchHintDay 로 하루 한 번, 튜토리얼 뒤, 빈 부스 없음 알림이 우선). worryTip 문서 주석 자리 바로잡음. test/no_match_test.dart 2개, 총 117개 통과. decisions.md 1줄. Flutter 3.50.4. 작업 u11fc… 열림(Ready for you).
 
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
