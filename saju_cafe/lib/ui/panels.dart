@@ -260,7 +260,7 @@ class ShopPanel extends StatelessWidget {
           for (var i = 0; i < state.tellers.length; i++)
             _row(
               '${state.tellers[i].name} · ${state.tellers[i].title}',
-              '실력 ${_skills(state.tellers[i])}',
+              '${state.seatLabel(i)} · 실력 ${_skills(state.tellers[i])}',
               state.tellers[i].canTrain ? state.trainCost(state.tellers[i]) : null,
               () {
                 final ok = state.trainTeller(i);
@@ -411,8 +411,21 @@ class DaySummary extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 2,
+              children: [
+                for (final (i, (label, met)) in state.starChecks.indexed)
+                  Text(
+                    label,
+                    key: Key('summary-star-$i${met ? '-met' : ''}'),
+                    style: TextStyle(color: met ? kGold : const Color(0xFF7D7396), fontSize: 12, height: 1.5),
+                  ),
+              ],
+            ),
             Text(
-              '★ 목표 달성  ★ 목표의 1.5배  ★ 화난 손님 0명\n내일 목표는 ${CafeState.goalForDay(state.day + 1)}냥, 손님이 조금 더 급해져요.',
+              '내일 목표는 ${CafeState.goalForDay(state.day + 1)}냥, 손님이 조금 더 급해져요.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.5),
             ),
@@ -741,8 +754,11 @@ class _RepStatState extends State<RepStat> {
 /// 잠깐 쉬기 창. '쉬기' 버튼을 누르거나 앱이 뒤로 가면(아이폰에서 다른 앱으로 전환·잠금) 뜬다.
 /// 쉬는 동안 손님 참을성·영업 시간이 멈춘다.
 class PausePanel extends StatelessWidget {
-  const PausePanel({super.key, required this.onResume, this.summary});
+  const PausePanel({super.key, required this.onResume, this.summary, this.onHome});
   final VoidCallback onResume;
+
+  /// '홈으로' 단추를 눌렀을 때. 없으면 단추를 숨긴다.
+  final VoidCallback? onHome;
 
   /// 오늘 영업 상황(CafeState.pauseSummary). 없으면 줄을 숨긴다.
   final String? summary;
@@ -781,6 +797,17 @@ class PausePanel extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               PixelButton(key: const Key('pause-resume'), label: '계속하기', onTap: onResume, big: true),
+              if (onHome != null) ...[
+                const SizedBox(height: 10),
+                PixelButton(key: const Key('pause-home'), label: '홈으로', onTap: onHome!),
+                const SizedBox(height: 6),
+                const Text(
+                  '번 돈과 상점에서 산 것은 저장돼요.\n오늘 영업은 처음부터 다시 열어요.',
+                  key: Key('pause-home-note'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFBFB3D6), fontSize: 11, height: 1.4),
+                ),
+              ],
             ],
           ),
         ),

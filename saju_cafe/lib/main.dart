@@ -151,6 +151,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _resumeIfFree();
   }
 
+  /// 쉬기 창의 '홈으로': 저장한 뒤 홈 화면으로 돌아간다. 오늘 영업은 다음에 Start 하면 처음부터 연다.
+  Future<void> _goHome() async {
+    final nav = Navigator.of(context);
+    await state.save();
+    nav.pushReplacement(HomeRoute._fade(const HomeRoute()));
+  }
+
   void _showToast(String msg) {
     setState(() => toast = msg);
     Future.delayed(Duration(milliseconds: CafeState.toastMillis(msg)), () {
@@ -244,7 +251,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       _resumeIfFree();
                     },
                   ),
-                if (pauseOpen) PausePanel(onResume: _resume, summary: state.pauseSummary),
+                if (pauseOpen) PausePanel(onResume: _resume, summary: state.pauseSummary, onHome: _goHome),
               ],
             ),
           ),

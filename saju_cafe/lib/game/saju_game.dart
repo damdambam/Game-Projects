@@ -226,6 +226,12 @@ class SajuGame extends FlameGame {
         CustomerType.grandma => '에휴, 다음에 옴세',
       };
 
+  /// 연속이 끊겼을 때 글자 색(회색 보라, 연속 분홍과 짝).
+  static const Color streakBrokenColor = Color(0xFFB7AFC9);
+
+  /// 딱 맞는 상담 연속이 3번 이상 이어지다 끊겼을 때 머리 위에 뜨는 글자. 2번 이하면 null(자주 떠서 성가심).
+  static String? streakBrokenText(int streakBefore) => streakBefore >= 3 ? '$streakBefore연속 끝' : null;
+
   /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
   static String worryTip(Worry w) => '${w.label} 고민';
 
@@ -291,8 +297,13 @@ class SajuGame extends FlameGame {
     final t = state.tellers[booth.tellerIndex!];
     final pay = state.payFor(t, c.worry, c.type);
     final match = state.isMatch(t, c.worry);
+    final streakBefore = state.matchStreak;
     final milestone = state.earn(pay, match: match, tellerIndex: booth.tellerIndex);
     world.add(FloatText('+$pay${match ? ' ♥' : ''}', c.position + Vector2(0, -10)));
+    final broken = match ? null : streakBrokenText(streakBefore);
+    if (broken != null) {
+      world.add(FloatText(broken, c.position + Vector2(-2, -20), color: streakBrokenColor));
+    }
     if (match && state.matchStreak >= 2) {
       world.add(FloatText('${state.matchStreak}연속!', c.position + Vector2(-2, -20), color: const Color(0xFFE88AA8)));
     }
@@ -317,9 +328,14 @@ class SajuGame extends FlameGame {
   void customerAngry(CustomerComponent c) {
     if (waiting[c.seat] == c) waiting[c.seat] = null;
     if (selected == c) selected = null;
+    final streakBefore = state.matchStreak;
     state.angry();
     world.add(FloatText('평판 -3', c.position + Vector2(-4, -10), color: const Color(0xFFE0475B)));
     world.add(FloatText(grumbleFor(c.type), c.position + Vector2(-8, -20), color: const Color(0xFFF2A3A3)));
+    final broken = streakBrokenText(streakBefore);
+    if (broken != null) {
+      world.add(FloatText(broken, c.position + Vector2(-2, -30), color: streakBrokenColor));
+    }
     c.leave(happy: false);
     owner.sigh();
   }

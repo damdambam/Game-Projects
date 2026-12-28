@@ -177,6 +177,20 @@ class CafeState extends ChangeNotifier {
     return s;
   }
 
+  /// 결산 화면의 별 조건 세 줄: (글, 오늘 이 조건으로 별을 받았는지).
+  /// 목표를 못 넘기면 별이 0개이므로 나머지 두 조건도 받지 못한 것으로 보인다.
+  static List<(String, bool)> starChecksFor({required int earned, required int goal, required int angry}) {
+    final reached = earned >= goal;
+    final high = (goal * 1.5).round();
+    return [
+      ('★ 목표 달성 ($goal냥)', reached),
+      ('★ 목표의 1.5배 ($high냥)', reached && earned >= high),
+      ('★ 화난 손님 0명', reached && angry == 0),
+    ];
+  }
+
+  List<(String, bool)> get starChecks => starChecksFor(earned: earnedToday, goal: dayGoal, angry: angryToday);
+
   /// 별 하나당 목표의 20% 보너스.
   static int bonusFor(int stars, int goal) => (goal * 0.2 * stars).round();
   double get decorMultiplier => 1 + 0.1 * decor;
@@ -363,6 +377,12 @@ class CafeState extends ChangeNotifier {
   int? boothOf(int tellerIndex) {
     final i = booths.indexWhere((b) => b.tellerIndex == tellerIndex);
     return i < 0 ? null : i;
+  }
+
+  /// 상점 역술가 줄에 보여 줄 자리: 'N번 부스' 또는 '쉬는 중'.
+  String seatLabel(int tellerIndex) {
+    final b = boothOf(tellerIndex);
+    return b == null ? '쉬는 중' : '${b + 1}번 부스';
   }
 
   /// 손님을 골랐을 때, 앉아 있는 역술가 중 이 고민에 딱 맞는 사람이 없으면 알려 줄 말.
