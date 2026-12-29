@@ -92,6 +92,9 @@
 - 12/28 18:37 교대(다듬기): 상점 역술가 줄 설명 앞에 'N번 부스'/'쉬는 중'(CafeState.seatLabel). test/shop_seat_test.dart 2개, 총 121개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/28 21:37 교대(다듬기): 딱 맞는 상담이 3번 이상 이어지다 안 맞는 상담·화난 손님으로 끊기면 손님 머리 위에 회색 보라 'N연속 끝'(SajuGame.streakBrokenText/streakBrokenColor; finishSession·customerAngry 에서 earn/angry 전 matchStreak 저장). test/streak_broken_test.dart 2개, 총 123개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일). 07:37 교대: 아침 소식에 '연속 끝 표시'도 짧게 넣어도 됨.
 
+- 12/29 18:37 교대(다듬기): 대기석 5칸이 처음 꽉 차는 순간 하루 한 번 '대기석이 꽉 찼어요 · 손님을 부스로 보내야 새 손님이 들어와요' 알림(SajuGame.seatsFullHint/seatsFull, spawn() 공개). test/seats_full_test.dart 2개, 총 129개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/29 21:37 교대(다듬기): 위 목표 막대가 목표를 넘긴 뒤 1.5배(별 하나 더)까지 다시 채워짐 — 목표 전 금색 'N/목표', 넘긴 뒤 초록 '★★ N/1.5배', 1.5배 넘기면 분홍 '★★ 달성!'(CafeState.goalBarFor/goalBar, key goal-fill/goal-label). test/goal_bar_test.dart 2개, 총 131개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -143,3 +146,5 @@
 - 12/26 18:37 교대(다듬기): 누적 상담 손님 수 CafeState.totalServed(earn 때 +1, 저장 'total', reset 때 0), 홈 화면 최고 기록 아래 '지금까지 손님 N명이 다녀갔어요'(key home-total, HomeModel.totalServed/totalHint, HomeService; 0이면 숨김). test/total_served_test.dart 2개, 총 105개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/28 03:37 교대(다듬기): 쉬기 창에 '홈으로' 단추(key pause-home, PausePanel.onHome, main.dart _goHome: save 후 HomeRoute 로 pushReplacement)와 안내(key pause-home-note: 번 돈·산 것은 저장, 오늘 영업은 처음부터). 예전엔 게임에서 홈으로 갈 길이 없었음. test/pause_home_test.dart 2개, 총 119개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/29 00:37 교대(다듬기): 결산 화면 별 조건 세 줄('★ 목표 달성 (N냥)', '★ 목표의 1.5배 (N냥)', '★ 화난 손님 0명')을 오늘 받은 것은 금색, 못 받은 것은 흐린 색으로(CafeState.starChecks/starChecksFor, key summary-star-N / summary-star-N-met; 목표 못 넘기면 셋 다 흐림). test/star_checks_test.dart 2개, 총 125개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/29 03:37 교대(다듬기): 홈 화면 이어하기 안내 아래 '가진 돈 N냥 · 오늘 목표 N냥'(HomeModel.savedCoins/todayHint, HomeService 가 저장 'coins' 읽음, key home-today; 저장된 게임 없으면 숨김). test/home_today_test.dart 2개, 총 127개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/30 00:37 교대(다듬기): 도움말 고침 — 별 세 개 조건(목표·1.5배·목표 넘긴 날 화난 손님 0), 대기석 다섯 칸·평판 오르면 손님 자주, 상점 훈련·빨간 !, 쉬기 창 홈으로(HelpPanel.steps static, 10줄). test/help_test.dart 2개, 총 133개 통과. decisions.md 1줄. Flutter 3.50.4.

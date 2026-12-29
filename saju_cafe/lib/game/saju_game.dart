@@ -135,11 +135,19 @@ class SajuGame extends FlameGame {
     _spawnTimer -= dt;
     if (_spawnTimer <= 0) {
       _spawnTimer = state.spawnInterval * (0.7 + _rng.nextDouble() * 0.6);
-      _spawn();
+      spawn();
     }
   }
 
-  void _spawn() {
+  /// 대기석이 꽉 찼을 때 하루 한 번 띄우는 알림.
+  static const seatsFullHint = '대기석이 꽉 찼어요 · 손님을 부스로 보내야 새 손님이 들어와요';
+  int _seatsFullHintDay = 0;
+
+  /// 대기석 다섯 칸이 모두 찼는가.
+  bool get seatsFull => waiting.every((c) => c != null);
+
+  /// 손님 한 명을 문으로 들여보낸다(자리가 없으면 돌아간다).
+  void spawn() {
     final seat = waiting.indexWhere((c) => c == null);
     if (seat < 0) {
       // 대기석이 꽉 찼으면 손님이 문 앞에서 돌아간다.
@@ -159,6 +167,11 @@ class SajuGame extends FlameGame {
     waiting[seat] = c;
     world.add(c);
     ringBell();
+    // 마지막 빈자리가 찬 순간, 다음 손님이 돌아가기 전에 하루 한 번 미리 알려 준다.
+    if (seatsFull && _seatsFullHintDay != state.day) {
+      _seatsFullHintDay = state.day;
+      onToast?.call(seatsFullHint);
+    }
   }
 
   /// 손님이 문을 열면 문 위 종이 흔들리고 '딸랑'이 뜬다.

@@ -189,6 +189,17 @@ class CafeState extends ChangeNotifier {
     ];
   }
 
+  /// 위 목표 막대: 목표 전에는 목표까지, 목표를 넘긴 뒤에는 1.5배(별 하나 더)까지 채운다.
+  /// (막대 비율, 오른쪽 글자, 1.5배까지 넘겼는지)
+  static (double, String, bool) goalBarFor({required int earned, required int goal}) {
+    final high = (goal * 1.5).round();
+    if (earned < goal) return ((earned / goal).clamp(0.0, 1.0), '$earned/$goal', false);
+    if (earned < high) return ((earned / high).clamp(0.0, 1.0), '★★ $earned/$high', false);
+    return (1.0, '★★ 달성!', true);
+  }
+
+  (double, String, bool) get goalBar => goalBarFor(earned: earnedToday, goal: dayGoal);
+
   List<(String, bool)> get starChecks => starChecksFor(earned: earnedToday, goal: dayGoal, angry: angryToday);
 
   /// 별 하나당 목표의 20% 보너스.

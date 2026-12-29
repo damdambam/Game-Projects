@@ -1,4 +1,5 @@
 import '../app_brand.dart';
+import '../game/state.dart';
 import 'character_model.dart';
 
 /// 홈 화면에 보여 줄 내용.
@@ -19,6 +20,9 @@ class HomeModel {
   /// 지금까지 상담한 손님 수(모든 날 합계). 기록이 없으면 0.
   final int totalServed;
 
+  /// 저장된 가진 돈(냥). 저장본이 없으면 null.
+  final int? savedCoins;
+
   /// 만들어 둔 캐릭터 이름. 아직 없으면 null.
   String? get ownerName => owner?.name;
 
@@ -30,6 +34,7 @@ class HomeModel {
     this.owner,
     this.bestDayEarned = 0,
     this.totalServed = 0,
+    this.savedCoins,
   });
 
   bool get hasCharacter => ownerName != null;
@@ -49,6 +54,12 @@ class HomeModel {
   /// 지금까지 다녀간 손님 한 줄. 아직 없으면 null.
   String? get totalHint => totalServed > 0 ? '지금까지 손님 $totalServed명이 다녀갔어요' : null;
 
+  /// 이어서 할 날의 가진 돈과 목표 한 줄. 저장된 게임이 없으면 null.
+  String? get todayHint {
+    if (savedDay == null || savedCoins == null) return null;
+    return '가진 돈 $savedCoins냥 · 오늘 목표 ${CafeState.goalForDay(savedDay!)}냥';
+  }
+
   HomeModel copyWith({
     String? title,
     String? subtitle,
@@ -57,6 +68,7 @@ class HomeModel {
     CharacterModel? owner,
     int? bestDayEarned,
     int? totalServed,
+    int? savedCoins,
   }) {
     return HomeModel(
       title: title ?? this.title,
@@ -66,6 +78,7 @@ class HomeModel {
       owner: owner ?? this.owner,
       bestDayEarned: bestDayEarned ?? this.bestDayEarned,
       totalServed: totalServed ?? this.totalServed,
+      savedCoins: savedCoins ?? this.savedCoins,
     );
   }
 }

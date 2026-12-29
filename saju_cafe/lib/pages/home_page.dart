@@ -141,6 +141,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             textAlign: TextAlign.center,
                             style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.7), fontSize: 12),
                           ),
+                          if (!_controller.isLoading && s.todayHint != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              s.todayHint!,
+                              key: const Key('home-today'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.85), fontSize: 12),
+                            ),
+                          ],
                           if (!_controller.isLoading && s.bestHint != null) ...[
                             const SizedBox(height: 6),
                             Text(

@@ -49,9 +49,10 @@ class Hud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final goal = state.dayGoal;
-    final ratio = (state.earnedToday / goal).clamp(0.0, 1.0);
-    final hit = state.earnedToday >= goal;
+    final hit = state.earnedToday >= state.dayGoal;
+    final (ratio, label, high) = state.goalBar;
+    // 목표 전: 금색 / 목표 넘김(1.5배까지 채우는 중): 초록 / 1.5배 넘김: 분홍
+    final barColor = high ? const Color(0xFFE88AA8) : hit ? const Color(0xFF5BB46A) : kGold;
     return Container(
       color: kPurple,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
@@ -102,14 +103,15 @@ class Hud extends StatelessWidget {
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: ratio,
-                    child: Container(color: hit ? const Color(0xFF5BB46A) : kGold),
+                    child: Container(key: const Key('goal-fill'), color: barColor),
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               Text(
-                hit ? '달성!' : '${state.earnedToday}/$goal',
-                style: TextStyle(color: hit ? const Color(0xFF5BB46A) : kInk, fontSize: 12),
+                label,
+                key: const Key('goal-label'),
+                style: TextStyle(color: hit ? barColor : kInk, fontSize: 12),
               ),
             ],
           ),
@@ -440,19 +442,22 @@ class HelpPanel extends StatelessWidget {
   const HelpPanel({super.key, required this.onClose});
   final VoidCallback onClose;
 
-  @override
-  Widget build(BuildContext context) {
-    const steps = [
+  /// 도움말 줄들. 게임에 새 규칙·표시가 생기면 여기도 함께 고친다(시험이 확인).
+  static const steps = [
       '고민을 가진 손님이 대기석에 앉아요. 머리 위 그림이 고민이에요.\n♥ 연애 · 동전 재물 · 가방 직장 · 잎 건강',
       '손님을 누른 뒤 역술가가 있는 부스를 누르면 상담이 시작돼요. 부스만 누르면 가장 오래 기다린 손님이 가요.',
       '역술가 옆 그림이 전문 분야예요. 고민과 맞으면 상담료와 평판이 더 올라요. 손님을 누르면 딱 맞는 부스에 분홍 ♥ 테두리가 떠요.',
       '부스를 길게 누르면 다른 역술가로 바꿀 수 있어요. 고민이 많은 분야의 전문가를 앞에 앉혀 보세요.',
       '손님 발밑 막대는 초록 → 노랑 → 빨강으로 줄어요. 다 줄면 화를 내고 나가요. 평판이 떨어져요.',
+      '대기석은 다섯 칸이에요. 꽉 차면 새 손님이 그냥 돌아가니 손님을 부지런히 부스로 보내요. 평판이 오를수록 손님이 자주 와요.',
       '2일차부터 학생(급하고 연애 고민), 직장인(돈을 많이 내고 직장 고민), 3일차부터 할머니(느긋하지만 걸음이 느리고 건강 고민)가 와요.',
-      '하루 목표 수입을 넘기면 별과 보너스를 받아요. 화난 손님 없이 끝내면 별이 하나 더!',
-      '번 돈으로 상점에서 역술가를 고용하고 부스를 늘려 보세요.',
-      '잠깐 자리를 비울 땐 아래 \'쉬기\'를 눌러요. 다른 앱으로 넘어가도 저절로 쉬어요.',
-    ];
+      '별은 하루에 세 개까지예요. 목표 수입을 넘기면 하나, 목표의 1.5배면 하나 더, 그날 화난 손님이 없었으면 또 하나! 위 막대가 다음 별까지 남은 냥을 보여줘요.',
+      '번 돈으로 상점에서 역술가를 고용하고 부스를 늘리고 훈련해요. 지금 살 수 있는 게 있으면 상점 단추에 빨간 ! 가 떠요.',
+      '잠깐 자리를 비울 땐 아래 \'쉬기\'를 눌러요. 다른 앱으로 넘어가도 저절로 쉬어요. 쉬기 창에서 홈으로 갈 수도 있어요.',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
     return _Sheet(
       title: '사주 카페 경영기',
       footer: PixelButton(label: '영업 시작', onTap: onClose, big: true),
