@@ -95,6 +95,8 @@
 - 12/29 18:37 교대(다듬기): 대기석 5칸이 처음 꽉 차는 순간 하루 한 번 '대기석이 꽉 찼어요 · 손님을 부스로 보내야 새 손님이 들어와요' 알림(SajuGame.seatsFullHint/seatsFull, spawn() 공개). test/seats_full_test.dart 2개, 총 129개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/29 21:37 교대(다듬기): 위 목표 막대가 목표를 넘긴 뒤 1.5배(별 하나 더)까지 다시 채워짐 — 목표 전 금색 'N/목표', 넘긴 뒤 초록 '★★ N/1.5배', 1.5배 넘기면 분홍 '★★ 달성!'(CafeState.goalBarFor/goalBar, key goal-fill/goal-label). test/goal_bar_test.dart 2개, 총 131개 통과. decisions.md 1줄. Flutter 3.50.4.
 
+- 12/30 18:37 교대(다듬기): 바닥 '대기석' 글자를 '대기석 N/5'로(꽉 차면 빨간 글자; SajuGame.seatsLabel/seatsFilled, _textFull), 도움말 대기석 줄 보충. test/seats_label_test.dart 2개, 총 137개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -148,3 +150,6 @@
 - 12/29 00:37 교대(다듬기): 결산 화면 별 조건 세 줄('★ 목표 달성 (N냥)', '★ 목표의 1.5배 (N냥)', '★ 화난 손님 0명')을 오늘 받은 것은 금색, 못 받은 것은 흐린 색으로(CafeState.starChecks/starChecksFor, key summary-star-N / summary-star-N-met; 목표 못 넘기면 셋 다 흐림). test/star_checks_test.dart 2개, 총 125개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/29 03:37 교대(다듬기): 홈 화면 이어하기 안내 아래 '가진 돈 N냥 · 오늘 목표 N냥'(HomeModel.savedCoins/todayHint, HomeService 가 저장 'coins' 읽음, key home-today; 저장된 게임 없으면 숨김). test/home_today_test.dart 2개, 총 127개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/30 00:37 교대(다듬기): 도움말 고침 — 별 세 개 조건(목표·1.5배·목표 넘긴 날 화난 손님 0), 대기석 다섯 칸·평판 오르면 손님 자주, 상점 훈련·빨간 !, 쉬기 창 홈으로(HelpPanel.steps static, 10줄). test/help_test.dart 2개, 총 133개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/30 03:37 교대(다듬기): 손님을 고르지 않고 부스만 누르면 가장 오래 기다린 손님 대신 참을성이 가장 적게 남은 손님(같으면 더 오래 기다린 손님)을 보냄(SajuGame.urgentPick), 도움말 둘째 줄·design.md 고침. test/urgent_pick_test.dart 2개, 총 135개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+- 12/30 21:37 교대(다듬기): 캐릭터 만들기 이름 칸 아래 오른쪽 'N/8' 글자 수(보이는 글자 단위, 앞뒤 빈칸 제외, 8글자면 금색; CharacterController.nameCountLabel/nameAtLimit, key name-count). test/name_count_test.dart 2개, 총 139개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/31 00:37 교대(다듬기): 카운터의 주인을 누르면 폴짝(cheer) + 'OO 사장님 · 오늘 수입 N냥 · 목표까지 N냥/목표 달성!' 알림(OwnerComponent TapCallbacks onTapUp → SajuGame.tapOwner, CafeState.ownerGreeting; 캐릭터 없으면 무반응). test/owner_tap_test.dart 2개, 총 141개 통과. decisions.md 1줄. Flutter 3.50.4.

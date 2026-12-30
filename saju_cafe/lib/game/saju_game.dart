@@ -31,6 +31,9 @@ final Vector2 kDoor = Vector2(82, 300);
 final _textStyle = TextPaint(
   style: const TextStyle(fontFamily: 'Galmuri', fontSize: 11, color: Color(0xFFF4EBD9)),
 );
+final _textFull = TextPaint(
+  style: const TextStyle(fontFamily: 'Galmuri', fontSize: 9, color: Color(0xFFFF6B7A)),
+);
 final _textSmall = TextPaint(
   style: const TextStyle(fontFamily: 'Galmuri', fontSize: 9, color: Color(0xFFFFD45E)),
 );
@@ -143,6 +146,12 @@ class SajuGame extends FlameGame {
   static const seatsFullHint = '대기석이 꽉 찼어요 · 손님을 부스로 보내야 새 손님이 들어와요';
   int _seatsFullHintDay = 0;
 
+  /// 대기석 이름표: '대기석 3/5'.
+  static String seatsLabel(int filled, int total) => '대기석 $filled/$total';
+
+  /// 대기석에 앉은(또는 걸어오는) 손님 수.
+  int get seatsFilled => waiting.where((c) => c != null).length;
+
   /// 대기석 다섯 칸이 모두 찼는가.
   bool get seatsFull => waiting.every((c) => c != null);
 
@@ -248,6 +257,24 @@ class SajuGame extends FlameGame {
   /// 손님을 골랐을 때 머리 위에 뜨는 글자. 예: '연애 고민'.
   static String worryTip(Worry w) => '${w.label} 고민';
 
+  /// 손님을 고르지 않고 부스를 눌렀을 때 보낼 손님의 자리 번호. 참을성이 남은 비율이 가장 적은 손님,
+  /// 같으면 더 오래 기다린 손님, 그것도 같으면 앞자리. 기다리는 손님이 없으면 null.
+  static int? urgentPick(List<({double waited, double patience})?> seats) {
+    int? best;
+    double bestLeft = 0, bestWaited = 0;
+    for (var i = 0; i < seats.length; i++) {
+      final s = seats[i];
+      if (s == null) continue;
+      final left = s.patience <= 0 ? 0.0 : (1 - s.waited / s.patience).clamp(0.0, 1.0);
+      if (best == null || left < bestLeft || (left == bestLeft && s.waited > bestWaited)) {
+        best = i;
+        bestLeft = left;
+        bestWaited = s.waited;
+      }
+    }
+    return best;
+  }
+
   /// 손님이 없는데 역술가가 기다리는 빈 부스를 눌렀을 때 알림.
   static const String noCustomerHint = '기다리는 손님이 없어요 · 손님이 오면 이 부스를 눌러요';
 
@@ -256,6 +283,13 @@ class SajuGame extends FlameGame {
     if (walking) return '손님이 이 부스로 가는 중이에요';
     final left = ((1 - progress.clamp(0.0, 1.0)) * 5 / speed).ceil().clamp(1, 99);
     return '상담 중이에요 · 약 $left초 뒤에 비어요';
+  }
+
+  /// 카운터의 주인을 누르면 주인이 폴짝 뛰며 오늘 상황을 알려 준다.
+  void tapOwner() {
+    if (state.owner == null) return;
+    owner.cheer();
+    onToast?.call(state.ownerGreeting);
   }
 
   void tapBooth(int i) {
@@ -285,14 +319,13 @@ class SajuGame extends FlameGame {
     }
     var c = selected;
     if (c == null || c.phase != CustomerPhase.waiting) {
-      // 선택이 없으면 가장 오래 기다린 손님
-      CustomerComponent? oldest;
-      for (final w in waiting) {
-        if (w != null && w.phase == CustomerPhase.waiting && (oldest == null || w.waited > oldest.waited)) {
-          oldest = w;
-        }
-      }
-      c = oldest;
+      // 선택이 없으면 가장 급한 손님(참을성이 가장 적게 남은 손님).
+      // 예전엔 가장 오래 기다린 손님이었는데, 학생처럼 참을성이 짧은 손님이 늦게 와도 먼저 화를 내서 바꿨다.
+      final idx = urgentPick([
+        for (final w in waiting)
+          (w != null && w.phase == CustomerPhase.waiting) ? (waited: w.waited, patience: w.patience) : null,
+      ]);
+      c = idx == null ? null : waiting[idx];
     }
     if (c == null) {
       // 전에는 기다리는 손님이 없을 때 부스를 눌러도 아무 반응이 없어 고장 난 줄 알 수 있었다.
@@ -426,7 +459,10 @@ class Background extends PositionComponent with HasGameReference<SajuGame> {
     // 대기석 벤치
     canvas.drawRect(const Rect.fromLTWH(4, 252, 172, 6), _seat);
     canvas.drawRect(const Rect.fromLTWH(4, 252, 172, 2), _seatTop);
-    _textSmall.render(canvas, '대기석', Vector2(6, 228));
+    // 대기석 몇 칸이 찼는지: 꽉 차면 빨간 글자로(새 손님이 돌아가요)
+    final filled = game.seatsFilled;
+    (filled >= game.waiting.length ? _textFull : _textSmall)
+        .render(canvas, SajuGame.seatsLabel(filled, game.waiting.length), Vector2(6, 228));
     // 문
     canvas.drawRect(const Rect.fromLTWH(74, 286, 32, 14), _door);
     canvas.drawRect(const Rect.fromLTWH(78, 296, 24, 4), _mat);
@@ -969,7 +1005,7 @@ class HintArrow extends PositionComponent with HasGameReference<SajuGame> {
 
 // ---------------------------------------------------------------- 주인(플레이어 캐릭터)
 /// 플레이어가 만든 캐릭터가 위쪽 두 부스 사이 작은 카운터 뒤에 서 있다.
-class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
+class OwnerComponent extends PositionComponent with TapCallbacks, HasGameReference<SajuGame> {
   OwnerComponent() : super(position: Vector2(82, 46), size: Vector2(16, 24), priority: 1);
 
   /// 기뻐서 폴짝 뛰는 시간(초).
@@ -1007,6 +1043,9 @@ class OwnerComponent extends PositionComponent with HasGameReference<SajuGame> {
     if (_cheer > 0) return;
     _sigh = sighTime;
   }
+
+  @override
+  void onTapUp(TapUpEvent event) => game.tapOwner();
 
   @override
   void update(double dt) {

@@ -89,6 +89,12 @@ class CharacterController extends ChangeNotifier {
     return null;
   }
 
+  /// 이름 칸 아래 오른쪽에 보이는 글자 수 'N/8' (눈에 보이는 글자 단위, 앞뒤 빈칸 빼고).
+  static String nameCountLabel(String name) => '${name.trim().characters.length}/$kNameMaxLength';
+
+  /// 글자 수가 한도에 닿았는지(더 못 적음).
+  static bool nameAtLimit(String name) => name.trim().characters.length >= kNameMaxLength;
+
   /// 이름이 괜찮으면 저장하고 true. 아니면 안내 문구를 띄우고 false.
   Future<bool> confirm() async {
     final err = validateName(_state.name);

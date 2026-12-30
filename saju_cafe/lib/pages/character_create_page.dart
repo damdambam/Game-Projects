@@ -297,9 +297,23 @@ class _CharacterCreatePageState extends State<CharacterCreatePage> {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          _c.nameError ?? '카페 손님들이 이 이름으로 불러요',
-          style: TextStyle(color: _c.nameError != null ? kRed : kInk.withValues(alpha: 0.7), fontSize: 12),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _c.nameError ?? '카페 손님들이 이 이름으로 불러요',
+                style: TextStyle(color: _c.nameError != null ? kRed : kInk.withValues(alpha: 0.7), fontSize: 12),
+              ),
+            ),
+            Text(
+              CharacterController.nameCountLabel(_c.state.name),
+              key: const Key('name-count'),
+              style: TextStyle(
+                color: CharacterController.nameAtLimit(_c.state.name) ? kGold : kInk.withValues(alpha: 0.7),
+                fontSize: 12,
+              ),
+            ),
+          ],
         ),
       ],
     );

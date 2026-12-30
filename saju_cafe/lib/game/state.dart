@@ -169,6 +169,15 @@ class CafeState extends ChangeNotifier {
     return '$day일차 · 남은 시간 $left초\n$goalLine';
   }
 
+  /// 카운터의 주인을 눌렀을 때 인사: 이름과 오늘 수입, 목표까지 남은 냥.
+  String get ownerGreeting {
+    final name = owner?.name.trim() ?? '';
+    final who = name.isEmpty ? '사장님' : '$name 사장님';
+    final short = shortBy(earnedToday, dayGoal);
+    final goal = short == 0 ? '목표 달성!' : '목표까지 $short냥';
+    return '$who · 오늘 수입 $earnedToday냥 · $goal';
+  }
+
   static int starsFor({required int earned, required int goal, required int angry}) {
     if (earned < goal) return 0;
     var s = 1;
