@@ -58,22 +58,32 @@ class Hud extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Column(
         children: [
-          if (state.owner != null)
+          // 첫 줄: 주인 이름(왼쪽)과 지금 이어지는 딱 맞는 상담 연속(오른쪽). 둘 다 없으면 줄 없음.
+          if (state.owner != null || state.streakLabel != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
                 children: [
-                  SizedBox(width: 12, height: 18, child: CharacterView(character: state.owner!, scale: 0.75)),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      '${state.owner!.name} 사장님의 카페',
-                      key: const Key('hud-owner'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: kGold, fontSize: 12),
+                  if (state.owner != null) ...[
+                    SizedBox(width: 12, height: 18, child: CharacterView(character: state.owner!, scale: 0.75)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '${state.owner!.name} 사장님의 카페',
+                        key: const Key('hud-owner'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: kGold, fontSize: 12),
+                      ),
                     ),
-                  ),
+                  ],
+                  const Spacer(),
+                  if (state.streakLabel != null)
+                    Text(
+                      state.streakLabel!,
+                      key: const Key('hud-streak'),
+                      style: const TextStyle(color: Color(0xFFE88AA8), fontSize: 12),
+                    ),
                 ],
               ),
             ),
@@ -378,6 +388,8 @@ class DaySummary extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(color: state.lastStars == 0 ? kRed : kGold, fontSize: 14),
             ),
+            if (state.totalStarsLabel != null)
+              Text(state.totalStarsLabel!, key: const Key('summary-total-stars'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             const SizedBox(height: 10),
             line('상담한 손님', val('${state.servedToday}명')),
             if (state.servedToday > 0)
@@ -446,7 +458,7 @@ class HelpPanel extends StatelessWidget {
   static const steps = [
       '고민을 가진 손님이 대기석에 앉아요. 머리 위 그림이 고민이에요.\n♥ 연애 · 동전 재물 · 가방 직장 · 잎 건강',
       '손님을 누른 뒤 역술가가 있는 부스를 누르면 상담이 시작돼요. 부스만 누르면 가장 급한 손님(막대가 가장 짧은 손님)이 가요.',
-      '역술가 옆 그림이 전문 분야예요. 고민과 맞으면 상담료와 평판이 더 올라요. 손님을 누르면 딱 맞는 부스에 분홍 ♥ 테두리가 떠요.',
+      '역술가 옆 그림이 전문 분야예요. 고민과 맞으면 상담료와 평판이 더 올라요. 손님을 누르면 딱 맞는 부스에 분홍 ♥ 테두리가 떠요. 딱 맞는 상담은 부스의 진행 막대도 분홍이에요.',
       '부스를 길게 누르면 다른 역술가로 바꿀 수 있어요. 고민이 많은 분야의 전문가를 앞에 앉혀 보세요.',
       '손님 발밑 막대는 초록 → 노랑 → 빨강으로 줄어요. 다 줄면 화를 내고 나가요. 평판이 떨어져요.',
       '대기석은 다섯 칸이에요(바닥에 대기석 N/5 표시). 꽉 차면 빨간 글자가 되고 새 손님이 그냥 돌아가니 손님을 부지런히 부스로 보내요. 평판이 오를수록 손님이 자주 와요.',

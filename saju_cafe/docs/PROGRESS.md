@@ -97,6 +97,11 @@
 
 - 12/30 18:37 교대(다듬기): 바닥 '대기석' 글자를 '대기석 N/5'로(꽉 차면 빨간 글자; SajuGame.seatsLabel/seatsFilled, _textFull), 도움말 대기석 줄 보충. test/seats_label_test.dart 2개, 총 137개 통과. decisions.md 1줄. Flutter 3.50.4.
 
+- 12/31 03:37 교대(다듬기): 상담 중 부스의 진행 막대가 딱 맞는 상담이면 분홍, 아니면 금색(BoothComponent.barColorFor/barMatch/barNormal), 도움말 셋째 줄 보충. test/match_bar_test.dart 2개, 총 143개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/31 18:37 교대(다듬기): 결산에서 받은 별을 모두 더해 저장(CafeState.totalStars, 저장 'stars', closeDay 때 +lastStars, reset 때 0), 홈 화면 누적 손님 아래 '★ 지금까지 모은 별 N개'(HomeModel.totalStars/starsHint, HomeService, key home-stars; 0이면 숨김). test/total_stars_test.dart 2개, 총 145개 통과. decisions.md 1줄. Flutter 3.50.4.
+
+- 01/01 00:37 교대(다듬기): 딱 맞는 상담이 2번 이상 이어지는 동안 위 막대 첫 줄 오른쪽에 분홍 '♥ N연속'(CafeState.streakLabel, key hud-streak; 끊기면 사라짐, 주인 없어도 줄 표시). test/hud_streak_test.dart 2개, 총 149개 통과. decisions.md 1줄. 관찰(안 고침): 위 막대 둘째 줄(냥·평판·일차·시간)은 폭 320px 폰에서 냥이 5자리면 약 10px 넘침(아이폰 15 폭 393 은 괜찮음).
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -153,3 +158,4 @@
 - 12/30 03:37 교대(다듬기): 손님을 고르지 않고 부스만 누르면 가장 오래 기다린 손님 대신 참을성이 가장 적게 남은 손님(같으면 더 오래 기다린 손님)을 보냄(SajuGame.urgentPick), 도움말 둘째 줄·design.md 고침. test/urgent_pick_test.dart 2개, 총 135개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
 - 12/30 21:37 교대(다듬기): 캐릭터 만들기 이름 칸 아래 오른쪽 'N/8' 글자 수(보이는 글자 단위, 앞뒤 빈칸 제외, 8글자면 금색; CharacterController.nameCountLabel/nameAtLimit, key name-count). test/name_count_test.dart 2개, 총 139개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/31 00:37 교대(다듬기): 카운터의 주인을 누르면 폴짝(cheer) + 'OO 사장님 · 오늘 수입 N냥 · 목표까지 N냥/목표 달성!' 알림(OwnerComponent TapCallbacks onTapUp → SajuGame.tapOwner, CafeState.ownerGreeting; 캐릭터 없으면 무반응). test/owner_tap_test.dart 2개, 총 141개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 12/31 21:37 교대(다듬기): 결산 화면 목표 줄 아래 '모은 별 모두 N개 (오늘 +M)'(CafeState.totalStarsLabel/static totalStarsFor, key summary-total-stars; 모은 별 없으면 숨김). test/summary_stars_test.dart 2개, 총 147개 통과. decisions.md 1줄. Flutter 3.50.4.

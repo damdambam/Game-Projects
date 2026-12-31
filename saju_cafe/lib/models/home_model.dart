@@ -20,6 +20,9 @@ class HomeModel {
   /// 지금까지 상담한 손님 수(모든 날 합계). 기록이 없으면 0.
   final int totalServed;
 
+  /// 지금까지 결산에서 받은 별 수. 기록이 없으면 0.
+  final int totalStars;
+
   /// 저장된 가진 돈(냥). 저장본이 없으면 null.
   final int? savedCoins;
 
@@ -34,6 +37,7 @@ class HomeModel {
     this.owner,
     this.bestDayEarned = 0,
     this.totalServed = 0,
+    this.totalStars = 0,
     this.savedCoins,
   });
 
@@ -54,6 +58,9 @@ class HomeModel {
   /// 지금까지 다녀간 손님 한 줄. 아직 없으면 null.
   String? get totalHint => totalServed > 0 ? '지금까지 손님 $totalServed명이 다녀갔어요' : null;
 
+  /// 지금까지 모은 별 한 줄. 아직 없으면 null.
+  String? get starsHint => totalStars > 0 ? '지금까지 모은 별 $totalStars개' : null;
+
   /// 이어서 할 날의 가진 돈과 목표 한 줄. 저장된 게임이 없으면 null.
   String? get todayHint {
     if (savedDay == null || savedCoins == null) return null;
@@ -68,6 +75,7 @@ class HomeModel {
     CharacterModel? owner,
     int? bestDayEarned,
     int? totalServed,
+    int? totalStars,
     int? savedCoins,
   }) {
     return HomeModel(
@@ -78,6 +86,7 @@ class HomeModel {
       owner: owner ?? this.owner,
       bestDayEarned: bestDayEarned ?? this.bestDayEarned,
       totalServed: totalServed ?? this.totalServed,
+      totalStars: totalStars ?? this.totalStars,
       savedCoins: savedCoins ?? this.savedCoins,
     );
   }

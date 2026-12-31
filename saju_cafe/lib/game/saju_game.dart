@@ -485,7 +485,13 @@ class BoothComponent extends PositionComponent with TapCallbacks, HasGameReferen
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1;
   final _barBg = Paint()..color = const Color(0xFF1B1226);
-  final _bar = Paint()..color = const Color(0xFFFFD45E);
+  final _bar = Paint()..color = const Color(barNormal);
+  final _barMatch = Paint()..color = const Color(barMatch);
+
+  /// 상담 진행 막대 색: 딱 맞는 상담이면 분홍, 아니면 금색.
+  static const int barNormal = 0xFFFFD45E;
+  static const int barMatch = 0xFFE88AA8;
+  static int barColorFor({required bool match}) => match ? barMatch : barNormal;
   final _hl = Paint()
     ..color = const Color(0xAAFFD45E)
     ..style = PaintingStyle.stroke
@@ -529,7 +535,8 @@ class BoothComponent extends PositionComponent with TapCallbacks, HasGameReferen
     if (client != null && client!.phase == CustomerPhase.inSession) {
       _renderSparkle(canvas);
       canvas.drawRect(const Rect.fromLTWH(6, 30, 28, 3), _barBg);
-      canvas.drawRect(Rect.fromLTWH(6, 30, 28 * progress, 3), _bar);
+      final m = ti != null && game.state.isMatch(game.state.tellers[ti], client!.worry);
+      canvas.drawRect(Rect.fromLTWH(6, 30, 28 * progress, 3), m ? _barMatch : _bar);
     }
     final sel = game.selected;
     final hl = highlightFor(

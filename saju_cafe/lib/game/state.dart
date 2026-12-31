@@ -114,6 +114,9 @@ class CafeState extends ChangeNotifier {
   int bestStreak = 0; // 오늘 딱 맞는 상담 최고 연속 횟수(저장 안 함)
   int matchStreak = 0; // 지금 이어지는 딱 맞는 상담 연속 횟수(저장 안 함)
 
+  /// 위 막대에 보일 지금 연속 표시. 2번 이상 이어질 때만 '♥ N연속', 아니면 null.
+  String? get streakLabel => matchStreak >= 2 ? '♥ $matchStreak연속' : null;
+
   /// 지금까지 가장 많이 번 하루 수입(보너스 제외)과, 방금 결산에서 그 기록을 넘었는지.
   int bestDayEarned = 0;
   bool lastWasRecord = false;
@@ -125,6 +128,9 @@ class CafeState extends ChangeNotifier {
 
   /// 지금까지 상담한 손님 수(모든 날 합계, 저장 'total').
   int totalServed = 0;
+
+  /// 지금까지 결산에서 받은 별 수(모든 날 합계, 저장 'stars').
+  int totalStars = 0;
 
   final _rng = Random();
 
@@ -157,6 +163,14 @@ class CafeState extends ChangeNotifier {
     if (lastStars > 0) return '목표 달성! 보너스 +$lastBonus냥';
     final short = shortBy(earnedToday, dayGoal);
     return '목표 $dayGoal냥까지 $short냥 모자랐어요';
+  }
+
+  /// 결산 화면 목표 줄 아래: 지금까지 모은 별 수와 오늘 더한 별. 모은 별이 없으면 null.
+  String? get totalStarsLabel => totalStarsFor(totalStars, lastStars);
+
+  static String? totalStarsFor(int total, int today) {
+    if (total <= 0) return null;
+    return today > 0 ? '모은 별 모두 $total개 (오늘 +$today)' : '모은 별 모두 $total개';
   }
 
   /// 쉬기 창에 보이는 오늘 영업 상황 두 줄: 날짜·남은 시간, 그리고 수입과 목표까지 남은 냥.
@@ -470,6 +484,7 @@ class CafeState extends ChangeNotifier {
     lastBonus = bonusFor(lastStars, dayGoal);
     coins += lastBonus;
     if (lastStars > 0) rep += lastStars;
+    totalStars += lastStars;
     // 첫 기록(0냥)은 '새 기록'으로 치지 않는다: 1일차에 늘 뜨면 의미가 없다.
     lastWasRecord = bestDayEarned > 0 && earnedToday > bestDayEarned;
     if (earnedToday > bestDayEarned) bestDayEarned = earnedToday;
@@ -575,6 +590,7 @@ class CafeState extends ChangeNotifier {
     'best': bestDayEarned,
     if (prevDayEarned != null) 'prev': prevDayEarned,
     'total': totalServed,
+    'stars': totalStars,
     'tellers': tellers.map((t) => t.toJson()).toList(),
     'booths': booths.map((b) => b.toJson()).toList(),
     if (owner != null) 'owner': owner!.toJson(),
@@ -608,6 +624,7 @@ class CafeState extends ChangeNotifier {
       bestDayEarned = (j['best'] as int?) ?? 0;
       prevDayEarned = j['prev'] as int?;
       totalServed = (j['total'] as int?) ?? 0;
+      totalStars = (j['stars'] as int?) ?? 0;
       tutorialDone = (j['tut'] as bool?) ?? true; // 예전 저장본은 튜토리얼을 이미 본 것으로
       tellers = (j['tellers'] as List).map((e) => Teller.fromJson(e as Map<String, dynamic>)).toList();
       booths = (j['booths'] as List).map((e) => Booth.fromJson(e as Map<String, dynamic>)).toList();
@@ -633,6 +650,7 @@ class CafeState extends ChangeNotifier {
     prevDayEarned = null;
     lastDayDiff = null;
     totalServed = 0;
+    totalStars = 0;
     tellers = [
       Teller(name: '담비', specialty: null, skills: [1, 1, 1, 1]),
     ];

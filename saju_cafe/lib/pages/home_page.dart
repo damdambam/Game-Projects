@@ -168,6 +168,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               style: TextStyle(color: AppBrand.textColor.withValues(alpha: 0.7), fontSize: 12),
                             ),
                           ],
+                          if (!_controller.isLoading && s.starsHint != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              '★ ${s.starsHint}',
+                              key: const Key('home-stars'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFFFFD45E), fontSize: 12),
+                            ),
+                          ],
                         ],
                       ),
                     );

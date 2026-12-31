@@ -19,11 +19,13 @@ class HomeService {
       final best = j['best'];
       final total = j['total'];
       final coins = j['coins'];
+      final stars = j['stars'];
       return HomeModel(
         savedDay: day is int ? day : null,
         owner: owner,
         bestDayEarned: best is int && best > 0 ? best : 0,
         totalServed: total is int && total > 0 ? total : 0,
+        totalStars: stars is int && stars > 0 ? stars : 0,
         savedCoins: day is int && coins is int ? coins : null,
       );
     } catch (_) {
