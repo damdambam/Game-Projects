@@ -89,10 +89,24 @@ class Hud extends StatelessWidget {
             ),
           Row(
             children: [
-              CoinStat(coins: state.coins),
-              const SizedBox(width: 14),
-              RepStat(rep: state.rep),
-              const Spacer(),
+              // 냥·평판은 남는 폭 안에서만 그린다. 좁은 폰에서 냥이 다섯 자리를 넘으면
+              // 넘치는 대신 살짝 줄여 그린다(일차·남은 시간은 그대로).
+              Expanded(
+                child: FittedBox(
+                  key: const Key('hud-stats'),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CoinStat(coins: state.coins),
+                      const SizedBox(width: 14),
+                      RepStat(rep: state.rep),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               Text('${state.day}일차', style: const TextStyle(color: kInk, fontSize: 14)),
               const SizedBox(width: 8),
               _TimeLeft(state: state),
@@ -272,7 +286,7 @@ class ShopPanel extends StatelessWidget {
           for (var i = 0; i < state.tellers.length; i++)
             _row(
               '${state.tellers[i].name} · ${state.tellers[i].title}',
-              '${state.seatLabel(i)} · 실력 ${_skills(state.tellers[i])}',
+              '${state.seatLabel(i)} · 실력 ${_skills(state.tellers[i])}${state.demandLabel(i) == null ? '' : ' · ${state.demandLabel(i)}'}',
               state.tellers[i].canTrain ? state.trainCost(state.tellers[i]) : null,
               () {
                 final ok = state.trainTeller(i);
@@ -400,6 +414,8 @@ class DaySummary extends StatelessWidget {
               Text('자리가 없어 돌아간 손님 ${state.missedToday}명', key: const Key('summary-missed'), style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12)),
             if (state.topTeller != null)
               Text(state.topTeller!, key: const Key('summary-top-teller'), style: const TextStyle(color: kGold, fontSize: 12)),
+            if (state.topWorry != null)
+              Text(state.topWorry!, key: const Key('summary-top-worry'), style: const TextStyle(color: Color(0xFF8EC9F0), fontSize: 12)),
             line('화나서 간 손님', val('${state.angryToday}명', state.angryToday > 0 ? kRed : kInk)),
             line('오늘 수입', CountUpText(key: const Key('summary-earned'), value: state.earnedToday, suffix: '냥', style: const TextStyle(color: kGold, fontSize: 20))),
             if (state.lastWasRecord)
@@ -697,6 +713,7 @@ class _CoinStatState extends State<CoinStat> {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       const Text('냥', style: TextStyle(color: kInk, fontSize: 12)),
       const SizedBox(width: 4),
@@ -755,6 +772,7 @@ class _RepStatState extends State<RepStat> {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       const Text('평판', style: TextStyle(color: kInk, fontSize: 12)),
       const SizedBox(width: 4),

@@ -174,6 +174,7 @@ class SajuGame extends FlameGame {
       seat: seat,
     );
     waiting[seat] = c;
+    state.arrived(worry);
     world.add(c);
     ringBell();
     // 마지막 빈자리가 찬 순간, 다음 손님이 돌아가기 전에 하루 한 번 미리 알려 준다.

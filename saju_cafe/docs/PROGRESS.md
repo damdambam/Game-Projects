@@ -102,6 +102,9 @@
 
 - 01/01 00:37 교대(다듬기): 딱 맞는 상담이 2번 이상 이어지는 동안 위 막대 첫 줄 오른쪽에 분홍 '♥ N연속'(CafeState.streakLabel, key hud-streak; 끊기면 사라짐, 주인 없어도 줄 표시). test/hud_streak_test.dart 2개, 총 149개 통과. decisions.md 1줄. 관찰(안 고침): 위 막대 둘째 줄(냥·평판·일차·시간)은 폭 320px 폰에서 냥이 5자리면 약 10px 넘침(아이폰 15 폭 393 은 괜찮음).
 
+- 01/01 03:37 교대(다듬기): 위 막대 둘째 줄 냥·평판 묶음을 Expanded+FittedBox(scaleDown, key hud-stats)로 — 폭 320 폰에서 냥 다섯 자리 이상이면 넘치던 문제(CoinStat/RepStat Row mainAxisSize.min). test/hud_narrow_test.dart 2개, 총 151개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 01/01 18:37 교대(다듬기): 결산 화면 '오늘의 역술가' 아래 하늘색 '가장 많이 온 고민: 연애 고민 N명'(CafeState.arrived/worriesToday/topWorryFor, spawn 에서 arrived 호출, key summary-top-worry; 손님 3명 미만이면 숨김, 같으면 고민 순서 앞쪽, nextDay·reset 때 비움, 저장 안 함). test/top_worry_test.dart 2개, 총 153개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일). 작업 u11fc… 열림(Ready for you). 07:37 교대: 아침 소식에 '결산 가장 많이 온 고민'도 짧게 넣어도 됨. 아침 GitHub 반영은 PR #3(미합침, 6fccfe7=1/1 00:37분까지) 뒤에 1/1 03:37분·이번 분 추가 필요.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -159,3 +162,5 @@
 - 12/30 21:37 교대(다듬기): 캐릭터 만들기 이름 칸 아래 오른쪽 'N/8' 글자 수(보이는 글자 단위, 앞뒤 빈칸 제외, 8글자면 금색; CharacterController.nameCountLabel/nameAtLimit, key name-count). test/name_count_test.dart 2개, 총 139개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/31 00:37 교대(다듬기): 카운터의 주인을 누르면 폴짝(cheer) + 'OO 사장님 · 오늘 수입 N냥 · 목표까지 N냥/목표 달성!' 알림(OwnerComponent TapCallbacks onTapUp → SajuGame.tapOwner, CafeState.ownerGreeting; 캐릭터 없으면 무반응). test/owner_tap_test.dart 2개, 총 141개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 12/31 21:37 교대(다듬기): 결산 화면 목표 줄 아래 '모은 별 모두 N개 (오늘 +M)'(CafeState.totalStarsLabel/static totalStarsFor, key summary-total-stars; 모은 별 없으면 숨김). test/summary_stars_test.dart 2개, 총 147개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 01/01 21:37 교대(다듬기): 상점 역술가 줄 설명 끝에 '· 오늘 연애 손님 N명'(전문 역술가만, 오늘 그 고민 손님이 왔을 때만; CafeState.demandLabelFor/demandLabel, worriesToday 사용). test/shop_demand_test.dart 2개, 총 155개 통과. decisions.md 1줄. Flutter 3.50.4. 작업 u11fc… 열림(Ready for you). 채팅에 사용자 새 사주 카페 요청 없음. 07:37 교대: 아침 소식에 '결산 가장 많이 온 고민'·'상점 역술가 오늘 손님 수'도 짧게 넣어도 됨. 아침 GitHub 반영은 PR #3(미합침, 6fccfe7=1/1 00:37분까지) 뒤에 1/1 03:37분·18:37분·이번 분 추가 필요.
+- 01/02 00:37 교대(다듬기): 쉬기 창 요약 셋째 줄 '상담 N명(딱 맞음 M명) · 화난 손님 K명'(CafeState.pauseGuestsLine; 손님 없으면 숨김). test/pause_guests_test.dart 2개, 총 157개 통과. decisions.md 1줄. Flutter 3.50.4.

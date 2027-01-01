@@ -104,6 +104,7 @@ class CafeState extends ChangeNotifier {
   int matchedToday = 0; // 전문 분야가 딱 맞은 상담 수
   int missedToday = 0; // 대기석이 꽉 차서 그냥 돌아간 손님 수(저장 안 함)
   Map<int, int> servedByTeller = {}; // 오늘 역술가(번호)별 상담 손님 수(저장 안 함)
+  Map<Worry, int> worriesToday = {}; // 오늘 들어온 손님의 고민별 수(저장 안 함)
   int earnedToday = 0;
   int angryToday = 0;
   int repAtDayStart = 0;
@@ -173,14 +174,22 @@ class CafeState extends ChangeNotifier {
     return today > 0 ? '모은 별 모두 $total개 (오늘 +$today)' : '모은 별 모두 $total개';
   }
 
-  /// 쉬기 창에 보이는 오늘 영업 상황 두 줄: 날짜·남은 시간, 그리고 수입과 목표까지 남은 냥.
+  /// 쉬기 창에 보이는 오늘 영업 상황: 날짜·남은 시간, 수입과 목표까지 남은 냥, 손님이 있었으면 손님 줄.
   String get pauseSummary {
     final left = max(0, (dayLength - dayTime).ceil());
     final short = shortBy(earnedToday, dayGoal);
     final goalLine = short == 0
         ? '오늘 수입 $earnedToday냥 · 목표 달성!'
         : '오늘 수입 $earnedToday냥 · 목표까지 $short냥';
-    return '$day일차 · 남은 시간 $left초\n$goalLine';
+    final people = pauseGuestsLine(served: servedToday, matched: matchedToday, angry: angryToday);
+    return people == null ? '$day일차 · 남은 시간 $left초\n$goalLine' : '$day일차 · 남은 시간 $left초\n$goalLine\n$people';
+  }
+
+  /// 쉬기 창 셋째 줄: 오늘 받은 손님과 그중 딱 맞은 상담, 화나서 간 손님. 아직 아무도 없으면 null.
+  static String? pauseGuestsLine({required int served, required int matched, required int angry}) {
+    if (served == 0 && angry == 0) return null;
+    final head = matched > 0 ? '상담 $served명(딱 맞음 $matched명)' : '상담 $served명';
+    return angry > 0 ? '$head · 화난 손님 $angry명' : head;
   }
 
   /// 카운터의 주인을 눌렀을 때 인사: 이름과 오늘 수입, 목표까지 남은 냥.
@@ -295,6 +304,38 @@ class CafeState extends ChangeNotifier {
     if (before < goal && earnedToday >= goal) return 1;
     return 0;
   }
+
+  /// 손님이 대기석에 앉았다. 결산 화면의 '가장 많이 온 고민'에 쓴다.
+  void arrived(Worry w) {
+    worriesToday[w] = (worriesToday[w] ?? 0) + 1;
+  }
+
+  /// 결산 화면의 '가장 많이 온 고민'. 손님이 3명 이상 온 날만, 같으면 고민 순서가 앞선 쪽.
+  static String? topWorryFor(Map<Worry, int> worries) {
+    final total = worries.values.fold<int>(0, (a, b) => a + b);
+    if (total < 3) return null;
+    Worry? best;
+    for (final w in Worry.values) {
+      final n = worries[w] ?? 0;
+      if (n > 0 && (best == null || n > (worries[best] ?? 0))) best = w;
+    }
+    if (best == null) return null;
+    return '가장 많이 온 고민: ${best.label} 고민 ${worries[best]}명';
+  }
+
+  String? get topWorry => topWorryFor(worriesToday);
+
+  /// 상점 역술가 줄에 붙일 '오늘 연애 손님 N명'. 전문 역술가만, 오늘 그 고민 손님이 왔을 때만.
+  /// 누구를 훈련할지 고를 때 오늘 손님 흐름을 근거로 삼게 한다.
+  static String? demandLabelFor(Teller t, Map<Worry, int> worries) {
+    final w = t.specialty;
+    if (w == null) return null;
+    final n = worries[w] ?? 0;
+    if (n <= 0) return null;
+    return '오늘 ${w.label} 손님 $n명';
+  }
+
+  String? demandLabel(int tellerIndex) => demandLabelFor(tellers[tellerIndex], worriesToday);
 
   /// 대기석이 꽉 차서 손님이 돌아갔다.
   void missed() {
@@ -509,6 +550,7 @@ class CafeState extends ChangeNotifier {
     bestStreak = 0;
     missedToday = 0;
     servedByTeller = {};
+    worriesToday = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = rep;
@@ -661,6 +703,7 @@ class CafeState extends ChangeNotifier {
     bestStreak = 0;
     missedToday = 0;
     servedByTeller = {};
+    worriesToday = {};
     earnedToday = 0;
     angryToday = 0;
     repAtDayStart = 0;
