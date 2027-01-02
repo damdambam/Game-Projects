@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 
@@ -55,6 +57,23 @@ class CharacterController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 성별·이름은 그대로 두고 모든 부위를 무작위로 고른다.
+  /// 지금과 똑같은 모습이 다시 나오면 한 부위를 바꿔, 누를 때마다 모습이 달라지게 한다.
+  void randomize([Random? rng]) {
+    final r = rng ?? Random();
+    final picks = <PartType, int>{
+      for (final part in PartType.values) part: r.nextInt(optionsFor(part, _state.gender).length),
+    };
+    final same = PartType.values.every((p) => picks[p] == _state.pickOf(p));
+    if (same) {
+      final part = PartType.values[r.nextInt(PartType.values.length)];
+      final n = optionsFor(part, _state.gender).length;
+      picks[part] = (picks[part]! + 1) % n;
+    }
+    _state = _state.copyWith(picks: picks);
+    notifyListeners();
+  }
+
   void setName(String name) {
     _state = _state.copyWith(name: name);
     if (_nameError != null) _nameError = null;
@@ -69,6 +88,12 @@ class CharacterController extends ChangeNotifier {
     if (n.characters.length > kNameMaxLength) return '이름은 $kNameMaxLength글자까지예요';
     return null;
   }
+
+  /// 이름 칸 아래 오른쪽에 보이는 글자 수 'N/8' (눈에 보이는 글자 단위, 앞뒤 빈칸 빼고).
+  static String nameCountLabel(String name) => '${name.trim().characters.length}/$kNameMaxLength';
+
+  /// 글자 수가 한도에 닿았는지(더 못 적음).
+  static bool nameAtLimit(String name) => name.trim().characters.length >= kNameMaxLength;
 
   /// 이름이 괜찮으면 저장하고 true. 아니면 안내 문구를 띄우고 false.
   Future<bool> confirm() async {

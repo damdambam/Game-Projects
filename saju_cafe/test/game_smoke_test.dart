@@ -59,6 +59,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('상점'));
     await tester.pump(const Duration(milliseconds: 100));
+    // 못 사는 줄마다 'N냥 더'가 붙어 줄이 길어졌으니, 자리 버튼이 보이게 내린다.
+    await tester.ensureVisible(find.text('자리').first);
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('자리').first);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('1번 부스에 앉힐 역술가'), findsOneWidget);
@@ -67,5 +70,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('1번 부스에 앉힐 역술가'), findsNothing);
     expect(find.textContaining('도화 · 속도'), findsOneWidget);
+    // 자리를 바꾸면 알림이 뜬다(쉬던 도화가 1번에 앉고 담비는 쉼).
+    expect(find.text('도화 님이 1번 부스에 앉았어요 · 담비 님은 쉬어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 }
