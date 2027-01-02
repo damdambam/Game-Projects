@@ -241,7 +241,7 @@ class ShopPanel extends StatelessWidget {
       builder: (_, _) {
         final rows = <Widget>[
           _section('가게'),
-          _row('역술가 고용', '새 역술가가 옵니다. 전문 분야는 와 봐야 알아요. (대기 역술가 ${state.idleTellers}명)', state.hireCost, () {
+          _row('역술가 고용', '새 역술가가 옵니다. 전문 분야는 와 봐야 알아요. ${state.hireHint}', state.hireCost, () {
             final ok = state.hire();
             if (ok) {
               final i = state.tellers.length - 1;
@@ -261,7 +261,7 @@ class ShopPanel extends StatelessWidget {
           ),
           _row(
             '인테리어 Lv${state.decor}',
-            '화분과 소품으로 꾸밉니다. 상담료 +10%',
+            CafeState.decorLabelFor(state.decor),
             state.decor >= 5 ? null : state.decorCost,
             () {
               final ok = state.buyDecor();
@@ -273,7 +273,7 @@ class ShopPanel extends StatelessWidget {
           for (var i = 0; i < state.booths.length; i++)
             _row(
               '${i + 1}번 부스 Lv${state.booths[i].level}',
-              '${_seated(i)} · 속도 ×${state.booths[i].speed.toStringAsFixed(2)}',
+              '${_seated(i)} · ${CafeState.boothSpeedLabel(state.booths[i].level)}',
               state.booths[i].level >= 5 ? null : state.boothUpgradeCost(state.booths[i]),
               () {
                 final ok = state.upgradeBooth(i);
@@ -286,7 +286,7 @@ class ShopPanel extends StatelessWidget {
           for (var i = 0; i < state.tellers.length; i++)
             _row(
               '${state.tellers[i].name} · ${state.tellers[i].title}',
-              '${state.seatLabel(i)} · 실력 ${_skills(state.tellers[i])}${state.demandLabel(i) == null ? '' : ' · ${state.demandLabel(i)}'}',
+              '${state.seatLabel(i)} · 실력 ${_skills(state.tellers[i])}${state.demandLabel(i) == null ? '' : ' · ${state.demandLabel(i)}'}${CafeState.trainHintFor(state.tellers[i]) == null ? '' : ' · ${CafeState.trainHintFor(state.tellers[i])}'}',
               state.tellers[i].canTrain ? state.trainCost(state.tellers[i]) : null,
               () {
                 final ok = state.trainTeller(i);
@@ -459,6 +459,13 @@ class DaySummary extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFBFB3D6), fontSize: 12, height: 1.5),
             ),
+            if (state.nextGuests != null)
+              Text(
+                state.nextGuests!,
+                key: const Key('summary-next-guests'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF8EC9F0), fontSize: 12, height: 1.5),
+              ),
           ],
         ),
       ),

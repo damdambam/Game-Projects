@@ -105,6 +105,9 @@
 - 01/01 03:37 교대(다듬기): 위 막대 둘째 줄 냥·평판 묶음을 Expanded+FittedBox(scaleDown, key hud-stats)로 — 폭 320 폰에서 냥 다섯 자리 이상이면 넘치던 문제(CoinStat/RepStat Row mainAxisSize.min). test/hud_narrow_test.dart 2개, 총 151개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 01/01 18:37 교대(다듬기): 결산 화면 '오늘의 역술가' 아래 하늘색 '가장 많이 온 고민: 연애 고민 N명'(CafeState.arrived/worriesToday/topWorryFor, spawn 에서 arrived 호출, key summary-top-worry; 손님 3명 미만이면 숨김, 같으면 고민 순서 앞쪽, nextDay·reset 때 비움, 저장 안 함). test/top_worry_test.dart 2개, 총 153개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch(다른 파일 sha 동일). 작업 u11fc… 열림(Ready for you). 07:37 교대: 아침 소식에 '결산 가장 많이 온 고민'도 짧게 넣어도 됨. 아침 GitHub 반영은 PR #3(미합침, 6fccfe7=1/1 00:37분까지) 뒤에 1/1 03:37분·이번 분 추가 필요.
 
+- 01/02 18:37 교대(다듬기): 상점 부스 줄 '속도 ×A → ×B'(최고면 '· 최고 단계예요'), 인테리어 줄 '상담료 +N% → +M%'(예전엔 늘 '+10%'; CafeState.boothSpeedLabel/decorLabelFor). test/shop_next_level_test.dart 2개, 총 161개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 01/02 21:37 교대(다듬기): 1·2일차 결산 화면 '내일 목표' 줄 아래 하늘색 내일 새 손님 안내(학생·직장인 / 할머니; CafeState.nextGuestsFor/nextGuests, key summary-next-guests, 3일차부터 숨김). test/next_guests_test.dart 2개, 총 163개 통과. decisions.md 1줄. Flutter 3.50.4.
+
 ## 다음 할 일 (우선순위)
 0. 루틴에서는 GitHub push 하지 않음(403). 아침에 메인 채팅 스레드가 반영. 캐릭터 화면은 12/17 18시에 완료 → 남은 교대는 다듬기·버그·밸런스만(기획 문서 방향 바꾸지 말 것).
 1. 아이폰 화면에서 실제로 뜨는지 확인(게시 후 사용자 확인 대기). 글꼴·캔버스킷 로딩 문제 있으면 최우선.
@@ -164,3 +167,5 @@
 - 12/31 21:37 교대(다듬기): 결산 화면 목표 줄 아래 '모은 별 모두 N개 (오늘 +M)'(CafeState.totalStarsLabel/static totalStarsFor, key summary-total-stars; 모은 별 없으면 숨김). test/summary_stars_test.dart 2개, 총 147개 통과. decisions.md 1줄. Flutter 3.50.4.
 - 01/01 21:37 교대(다듬기): 상점 역술가 줄 설명 끝에 '· 오늘 연애 손님 N명'(전문 역술가만, 오늘 그 고민 손님이 왔을 때만; CafeState.demandLabelFor/demandLabel, worriesToday 사용). test/shop_demand_test.dart 2개, 총 155개 통과. decisions.md 1줄. Flutter 3.50.4. 작업 u11fc… 열림(Ready for you). 채팅에 사용자 새 사주 카페 요청 없음. 07:37 교대: 아침 소식에 '결산 가장 많이 온 고민'·'상점 역술가 오늘 손님 수'도 짧게 넣어도 됨. 아침 GitHub 반영은 PR #3(미합침, 6fccfe7=1/1 00:37분까지) 뒤에 1/1 03:37분·18:37분·이번 분 추가 필요.
 - 01/02 00:37 교대(다듬기): 쉬기 창 요약 셋째 줄 '상담 N명(딱 맞음 M명) · 화난 손님 K명'(CafeState.pauseGuestsLine; 손님 없으면 숨김). test/pause_guests_test.dart 2개, 총 157개 통과. decisions.md 1줄. Flutter 3.50.4.
+- 01/02 03:37 교대(다듬기): 상점 '역술가 고용' 줄 설명 끝에 빈 부스 안내('빈 부스 N개 · 바로 앉아요' / '빈 부스가 없어 쉬게 돼요 · 부스를 먼저 지어요 (쉬는 역술가 N명)'; CafeState.freeBooths/hireHint/static hireHintFor). test/hire_hint_test.dart 2개, 총 159개 통과. decisions.md 1줄. Flutter 3.50.4. main.dart.js·src-bundle.json patch.
+- 01/03 00:37 교대(다듬기): 상점 만능 역술가 줄 끝에 '훈련 N번이면 모든 고민이 딱 맞아요'(실력 3 전까지; CafeState.trainHintFor, 전문 역술가는 없음). test/train_hint_test.dart 2개, 총 165개 통과. decisions.md 1줄. Flutter 3.50.4.

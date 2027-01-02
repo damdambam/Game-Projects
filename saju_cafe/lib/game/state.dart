@@ -383,10 +383,31 @@ class CafeState extends ChangeNotifier {
     return head;
   }
 
+  /// 상점 역술가 줄 끝에 붙일 훈련 안내. 만능 역술가는 실력 3이 되면 모든 고민이 딱 맞으므로
+  /// 그 전까지 몇 번 더 훈련하면 되는지 알려 준다. 전문 역술가나 이미 3 이상이면 null.
+  static String? trainHintFor(Teller t) {
+    if (t.specialty != null) return null;
+    final left = 3 - t.trainLevel;
+    if (left <= 0) return null;
+    return '훈련 $left번이면 모든 고민이 딱 맞아요';
+  }
+
   /// 업그레이드한 [i] 번(0부터) 부스를 알리는 말.
   static String boothUpgradeMessage(int i, Booth b) {
     final head = '${i + 1}번 부스 Lv${b.level} · 상담 속도 ×${b.speed.toStringAsFixed(2)}';
     return b.level >= 5 ? '$head · 최고 단계예요' : head;
+  }
+
+  /// 상점 부스 줄 설명 끝: 지금 속도와 업그레이드하면 될 속도. 최고 단계면 그렇게 알린다.
+  static String boothSpeedLabel(int level) {
+    String sp(int l) => (1.0 + 0.25 * (l - 1)).toStringAsFixed(2);
+    return level >= 5 ? '속도 ×${sp(level)} · 최고 단계예요' : '속도 ×${sp(level)} → ×${sp(level + 1)}';
+  }
+
+  /// 상점 인테리어 줄 설명: 지금 상담료 보너스와 사면 될 보너스.
+  static String decorLabelFor(int decor) {
+    if (decor >= 5) return '화분과 소품으로 꾸몄어요. 상담료 +${decor * 10}% · 최고 단계예요';
+    return '화분과 소품으로 꾸밉니다. 상담료 +${decor * 10}% → +${(decor + 1) * 10}%';
   }
 
   /// 인테리어를 산 뒤 알리는 말.
@@ -473,6 +494,18 @@ class CafeState extends ChangeNotifier {
       }
     }
     return '${w.label} 고민에 딱 맞는 역술가가 없어요 · 상점에서 고용하거나 훈련해요';
+  }
+
+  /// 비어 있는(역술가가 안 앉은) 부스 수.
+  int get freeBooths => booths.where((b) => b.tellerIndex == null).length;
+
+  /// 상점 '역술가 고용' 줄 끝에 붙는 말: 새 역술가가 바로 앉는지, 쉬게 되는지.
+  String get hireHint => hireHintFor(free: freeBooths, idle: idleTellers, canBuild: booths.length < maxBooths);
+
+  static String hireHintFor({required int free, required int idle, required bool canBuild}) {
+    if (free > 0) return '빈 부스 $free개 · 바로 앉아요';
+    final rest = idle > 0 ? ' (쉬는 역술가 $idle명)' : '';
+    return canBuild ? '빈 부스가 없어 쉬게 돼요 · 부스를 먼저 지어요$rest' : '빈 부스가 없어 쉬게 돼요$rest';
   }
 
   int get idleTellers => tellers.length - booths.where((b) => b.tellerIndex != null).length;
@@ -597,6 +630,15 @@ class CafeState extends ChangeNotifier {
         missed: missedToday,
         stars: lastStars,
       );
+
+  /// 결산 화면에서 내일 처음 오는 손님을 미리 알려 준다([d]일차 결산 기준). 새 손님이 없으면 null.
+  static String? nextGuestsFor(int d) {
+    if (d == 1) return '내일부터 학생과 직장인 손님이 와요 · 학생은 참을성이 짧아요';
+    if (d == 2) return '내일부터 할머니 손님도 와요 · 걸음이 느려요';
+    return null;
+  }
+
+  String? get nextGuests => nextGuestsFor(day);
 
   /// 새 날을 열 때 띄우는 안내. 2·3일차는 새 손님 소식도 함께.
   String get dayStartMessage {
